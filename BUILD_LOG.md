@@ -1465,6 +1465,93 @@ behaviour. Delete them before anybody real signs up.
 
 ---
 
+## 2026-09-19 — Step 18: the screen nothing was looking at
+
+The accessibility gate has been running against every screen since Step 7, and failing the
+build on any violation. It had never once looked at the card form.
+
+Not because of a bug in the gate. Because of where the form lives. `/card` shows one of two
+things: the form, if somebody is signed in, or **"Set up your account first"** if not. Every
+test rendered it with nobody signed in. So the axe sweep, the target size check and the
+control naming check all saw the same polite little sign-post, passed it, and moved on. The
+one screen in Aldilivery that handles money was the one screen nothing had ever judged.
+
+That is worth naming as a shape rather than as a fault, because it will happen again: **a gate
+that walks a list of addresses only ever sees the state those addresses are in when it walks
+them.** A screen with two states has had one of them tested. Everything behind a sign-in,
+behind a feature flag, behind an error, is in the same position.
+
+### What was behind the door
+
+**A link nobody could reliably hit.** "Skip this for now" was a bare underline with no minimum
+size, against a product that promises forty eight pixels on every control. It is the quiet way
+off the card screen — the one somebody uses when they do not want to give a card yet — and it
+was the smallest target on the page. Rule Seven is not only about the loud way forward.
+
+The existing test would have caught it. It simply never rendered that branch. Proved by putting
+the old markup back and watching the new test name the element:
+
+```
+missing its minimum size: <a class="underline" href="/shop">Skip this for now</a>
+```
+
+**Card fields with no accessible name.** The mount point carried
+`aria-describedby="card-label card-hint"`, which did nothing whatever. A plain `div` is not in
+the accessibility tree as anything a screen reader stops on, so there was nothing for the
+description to attach to. Somebody arriving at those fields with a screen reader would have
+heard Stripe's own field labels and not one word of ours about what the fields were for or
+where the number goes.
+
+It is now a `role="group"` with `aria-labelledby`, which does work: entering announces "Your
+card details, group", and the explanation is read with it. The fields inside keep Stripe's own
+labels, which is correct — Stripe owns that document and we cannot reach into it, and should
+not want to.
+
+### Contrast, including a colour nothing could have checked
+
+Worked out by hand, because jsdom has no layout engine and axe reports contrast as incomplete
+rather than passing. All of it is large text at AA, since the base size is 20px.
+
+```
+card text, navy on white          16.52 : 1
+placeholder, #5A6B85 on white      5.42 : 1
+heading, gold on navy              7.86 : 1
+save button, navy on gold          7.86 : 1
+```
+
+The placeholder is the interesting one. That colour was invented for the Stripe field and
+handed over the iframe boundary, which means **no tool in this project could ever have checked
+it** — not axe, not the build, not a future contributor's editor. It happens to pass
+comfortably, even at the stricter threshold meant for small text. It could just as easily not
+have, and nothing would have said so.
+
+### What is now tested, and what still is not
+
+Four tests render the form with Stripe replaced by something that mounts nothing, and check
+the group's name and description, the size of every control, the promise that nothing on the
+screen takes a payment, and axe over the whole thing.
+
+The limit is written into the tests themselves rather than left to be discovered: **this
+judges our markup around the iframe and says nothing about what is inside it.** Stripe draws
+the card fields in its own document, fetched from Stripe, and jsdom cannot load it.
+
+So these still need a person with a browser, and no amount of test writing will replace them:
+
+- tabbing through the card fields, and whether focus is visible while inside the iframe
+- real target sizes, measured, at two hundred per cent zoom
+- a screen reader reading the whole screen aloud, in order
+- the same on a phone, where the forty eight pixels actually matter
+
+### Checked
+
+- `pnpm run verify` — lint, typecheck and tests clean. **286 tests**: 43 in `core`, 193 in
+  `api`, 50 in `web` (4 new).
+- The new target size test was proved to work by reintroducing the fault and watching it fail
+  by name, rather than trusting a green tick on a test that had never seen a red one.
+- Contrast figures above are arithmetic on the configured brand colours, not estimates.
+
+---
+
 ## What Anthony Should Check
 
 This section is for you, Anthony, rather than for a developer. It says how to run what has
@@ -1608,19 +1695,24 @@ orders from real people, and moving to a proper database cluster is a two line c
 
 ### What I would do next, in order
 
-1. **A real browser accessibility pass**, measuring target sizes and zoom. The card screen
-   needs it most: the card fields are inside Stripe's iframe and axe cannot see into it, so the
-   one screen that handles money is the one screen the automated gate cannot judge.
-2. **The journey in a real browser.** Everything so far has been proved over HTTP, which proves
-   the server and not the screens. Nobody has yet typed a card number into the Stripe field on
-   the live site, or pressed the one button that takes a payment.
-3. **Sending a one time code by text message**, so somebody can sign back in. Until that
-   exists, an account is reachable only from the device it was created on — see Step 14.
-4. Screen reader testing with real users — the people this is for, not us.
-5. Then, and only then, the voice layer.
+1. **The journey in a real browser, on a phone as well as a laptop.** This is now one sitting
+   rather than two, and it covers what Step 18 could not: sign up, tab through the card fields
+   and watch where focus goes, measure the targets at two hundred per cent zoom, send an order,
+   and listen to the whole thing with a screen reader. Everything proved so far has been proved
+   over HTTP, which proves the server and not the screens. Nobody has yet typed a card number
+   into the Stripe field on the live site.
+2. **Sending a one time code by text message**, so somebody can sign back in. Until that
+   exists, an account is reachable only from the device it was created on — see Step 14. It
+   needs an account with a company that sends text messages, and costs money per message, so
+   it is a decision about spending rather than about code.
+3. Screen reader testing with real users — the people this is for, not us. Distinct from
+   listening to it yourself in item one: that catches what is broken, this catches what is
+   merely horrible.
+4. Then, and only then, the voice layer.
 
 Done since this list was written: the web shell wired to the API, an order taken in
-production, webhooks verified, and a refused payment no longer stranding an order. Steps 14
-to 17.
+production, webhooks verified, a refused payment no longer stranding an order, and the card
+screen judged for the first time. Steps 14 to 18.
 
-Delete the seven `ZZ TEST ROW` Shoppers and their five orders before anybody real signs up.
+The `ZZ TEST ROW` Shoppers left by those steps have been deleted. The database has no people
+in it at all, which is correct: the startup seed writes catalogue items and never a person.
