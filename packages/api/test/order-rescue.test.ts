@@ -230,7 +230,7 @@ describe('cancelling an order', () => {
     );
     expect(cancelled.statusCode, cancelled.body).toBe(200);
     expect(cancelled.json().refundedPence).toBe(350 + 699);
-    expect(cancelled.json().message).toMatch(/£14\.49 is going back to the card/);
+    expect(cancelled.json().message).toMatch(/£10\.49 is going back to the card/);
 
     const refunds = harness.payments.calls.filter((call) => call.kind === 'refund');
     expect(refunds).toHaveLength(before + 1);
@@ -353,9 +353,9 @@ describe('a goodwill refund', () => {
     expect((await harness.repository.orders.findById(orderId))!.goodwillRefundedPence).toBe(300);
     // The order cost £10.49; £3.00 has gone; £7.49 is left, and no more.
     const detail = (await get(`/staff/orders/${orderId}`)).json();
-    expect(detail.order.refundablePence).toBe(1149);
+    expect(detail.order.refundablePence).toBe(749);
     const tooMuch = await post(`/staff/orders/${orderId}/goodwill`, {
-      amountPence: 1150,
+      amountPence: 750,
       reason: 'x',
       by: 'Kemi',
     });

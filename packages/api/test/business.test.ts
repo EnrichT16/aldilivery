@@ -245,9 +245,9 @@ describe('organisations', () => {
     });
     expect(joined.json().message).toMatch(/now linked to Medway Care Home/);
 
-    // The linked person has Membership delivery (£7.99 up to £60); the stranger pays as they go.
-    await placeOrder(linked, items.milk, 799);
-    await placeOrder(other, items.milk, 1099);
+    // The linked person has Membership delivery (£5.49 up to £60); the stranger pays as they go.
+    await placeOrder(linked, items.milk, 549);
+    await placeOrder(other, items.milk, 699);
 
     const people = (
       await harness.app.inject({ method: 'GET', url: '/organisation/dashboard', headers })
@@ -272,18 +272,18 @@ describe('organisations', () => {
       expect.objectContaining({ name: 'Mr Table', office: 'Ward B' }),
     ]);
     expect(dashboard.orders).toEqual([
-      expect.objectContaining({ person: 'Mr Table', office: 'Ward B', paidPence: 1149 }),
+      expect.objectContaining({ person: 'Mr Table', office: 'Ward B', paidPence: 899 }),
     ]);
     expect(dashboard.totals).toEqual(
       expect.objectContaining({
-        spentThisMonthPence: 1149,
+        spentThisMonthPence: 899,
         deliveriesThisMonth: 1,
-        budgetLeftPence: 50000 - 1149,
-        // Membership delivery for the people an organisation looks after (rulings 58 and 73).
-        savedThisMonthPence: 2500 - 799,
+        budgetLeftPence: 50000 - 899,
+        // Membership delivery for the people an organisation looks after (rulings 58 and 107).
+        savedThisMonthPence: 2500 - 549,
       }),
     );
-    expect(dashboard.byOffice).toEqual([{ office: 'Ward B', pence: 1149 }]);
+    expect(dashboard.byOffice).toEqual([{ office: 'Ward B', pence: 899 }]);
     // £10 a client a month, every 51st client £5.
     expect(dashboard.plan).toMatchObject({ clients: 1, monthlyPence: 1000 });
     expect(JSON.stringify(dashboard)).not.toContain('Stranger');
@@ -305,7 +305,7 @@ describe('organisations', () => {
     const items = await seedCatalogue(harness.repository);
     const person = await signUpShopper(harness, { displayName: 'Mrs Chair' });
     // An order from before they linked: never the organisation's to see.
-    await placeOrder(person, items.milk, 1099);
+    await placeOrder(person, items.milk, 699);
 
     harness.setNow(new Date('2026-10-07T11:00:00.000Z'));
     const stale = await harness.app.inject({
@@ -331,13 +331,13 @@ describe('organisations', () => {
     expect(stored?.organisationConsentVersion).toBe(ORGANISATION_CONSENT_VERSION);
 
     harness.setNow(new Date('2026-10-07T12:00:00.000Z'));
-    await placeOrder(person, items.milk, 799);
+    await placeOrder(person, items.milk, 549);
     const dashboard = (
       await harness.app.inject({ method: 'GET', url: '/organisation/dashboard', headers })
     ).json();
     expect(dashboard.orders).toHaveLength(1);
-    expect(dashboard.orders[0]).toEqual(expect.objectContaining({ paidPence: 1149 }));
-    expect(dashboard.totals.spentAllTimePence).toBe(1149);
+    expect(dashboard.orders[0]).toEqual(expect.objectContaining({ paidPence: 899 }));
+    expect(dashboard.totals.spentAllTimePence).toBe(899);
     expect(dashboard.people).toEqual([
       expect.objectContaining({ name: 'Mrs Chair', agreed: true }),
     ]);
@@ -361,7 +361,7 @@ describe('organisations', () => {
     const { created, headers } = await organisation();
     const items = await seedCatalogue(harness.repository);
     const person = await signUpShopper(harness, { displayName: 'Mr Lamp' });
-    await placeOrder(person, items.milk, 1099);
+    await placeOrder(person, items.milk, 699);
     await harness.repository.sets.create({
       shopperId: person.shopperId,
       name: 'Weekly shop',

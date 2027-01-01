@@ -89,13 +89,13 @@ describe('the telephone line', () => {
       plan: 'membership',
       planUntil: new Date('2026-11-07T10:00:00.000Z'),
     });
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < 6; index += 1) {
       await harness.repository.orders.create({
         shopperId: shopper.shopperId,
         status: 'delivered',
         goodsEstimatePence: 500,
-        feePence: 799,
-        totalEstimatePence: 1349,
+        feePence: 549,
+        totalEstimatePence: 1099,
         deliveryAddress: '1 High Street, London',
         items: [],
       });
@@ -110,16 +110,16 @@ describe('the telephone line', () => {
       ...call,
       SpeechResult: "That's everything.",
     });
-    // £4.89 with the item charges, £7.99 Member delivery and the £5.99 extra: £18.87.
+    // £4.89 with the item charges, £5.49 Member delivery and the £1.50 extra: £11.88.
     expect(spoken(readBack.body)).toMatch(
-      /Delivery is £7\.99\. This is your 6th order this month\. Your plan includes 5, so this one has an extra £5\.99 delivery charge\. So the total is about £18\.87/,
+      /Delivery is £5\.49\. This is your 7th order this month\. Your plan includes 6, so this one has an extra £1\.50 delivery charge\. So the total is about £11\.88/,
     );
     const sent = await twilio(nextStep(readBack.body), { ...call, SpeechResult: 'Yes please' });
     expect(spoken(sent.body)).toMatch(/Thank you\. Your order is on its way to a Runner/);
     const orders = await harness.repository.orders.listForShopper(shopper.shopperId);
     expect(orders.find((order) => order.status === 'paid')).toMatchObject({
-      allowanceExtraPence: 599,
-      totalEstimatePence: 1887,
+      allowanceExtraPence: 150,
+      totalEstimatePence: 1188,
     });
   });
 
@@ -146,9 +146,9 @@ describe('the telephone line', () => {
     });
     expect(spoken(readBack.body)).toMatch(/Here is your order\. 2 Semi skimmed milk/);
     // Prices are read with their item charges in (ruling 58): £3.39 at the shop and £1.50 of
-    // item charges is £4.89; a shop of £30 or less on pay as you go has the £10.99 delivery (ruling 73).
+    // item charges is £4.89; a shop of £60 or less on pay as you go has the £6.99 delivery (ruling 107).
     expect(spoken(readBack.body)).toMatch(
-      /The shopping comes to about £4\.89, with the item charges included\. Delivery is £10\.99\. So the total is about £15\.88/,
+      /The shopping comes to about £4\.89, with the item charges included\. Delivery is £6\.99\. So the total is about £11\.88/,
     );
     expect(spoken(readBack.body)).toMatch(/card ending 4 2 4 2/);
     expect(spoken(readBack.body)).toMatch(

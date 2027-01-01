@@ -86,33 +86,33 @@ async function price(lines: object[], who: SignedInShopper = shopper) {
 }
 
 describe('the worked examples, priced by the server', () => {
-  it('John, first month, pays as he goes: £58.36 + £8.50 + £12.99 = £79.85 (over £30, up to £60)', async () => {
+  it('John, first month, pays as he goes: £58.36 + £8.50 + £6.99 = £73.85 (up to £60)', async () => {
     const priced = await price(await johnsBasket());
     expect(priced).toMatchObject({
       goodsEstimatePence: 5836,
       itemChargesPence: 850,
-      feePence: 1299,
-      totalPence: 7985,
+      feePence: 699,
+      totalPence: 7385,
       deliveryPlan: 'payg',
     });
     // Every price shown includes its item charge: the £1.40 product is shown as £1.90.
     expect(priced.lines[0]).toMatchObject({ unitPricePence: 140, unitDisplayPence: 190 });
   });
 
-  it('John, as a Member: £58.36 + £8.50 + £7.99 = £74.85', async () => {
+  it('John, as a Member: £58.36 + £8.50 + £5.49 = £72.35', async () => {
     const lines = await johnsBasket();
     await harness.repository.shoppers.update(shopper.shopperId, {
       plan: 'membership',
       planUntil: addMonths(START, 1),
     });
-    expect(await price(lines)).toMatchObject({ totalPence: 7485, deliveryPlan: 'membership' });
+    expect(await price(lines)).toMatchObject({ totalPence: 7235, deliveryPlan: 'membership' });
   });
 
-  it('prices a £75 shop, over £60, at £14.99, £9.99 and £8.99 by plan (ruling 73)', async () => {
+  it('prices a £75 shop, over £60, at £9.99, £9.99 and £8.99 by plan (ruling 107)', async () => {
     const big = [{ catalogueItemId: await product('Hamper', 2500), quantity: 3 }];
     expect(await price(big)).toMatchObject({
       goodsEstimatePence: 7500,
-      feePence: 1499,
+      feePence: 999,
       deliveryPlan: 'payg',
     });
     await harness.repository.shoppers.update(shopper.shopperId, {
@@ -128,7 +128,7 @@ describe('the worked examples, priced by the server', () => {
     // The band edges, one penny apart: £60.00 is up to £60, £60.01 is over it.
     const edge = await product('Edge', 1);
     const sixty = await product('Sixty', 6000);
-    expect(await price([{ catalogueItemId: sixty, quantity: 1 }])).toMatchObject({ feePence: 699 });
+    expect(await price([{ catalogueItemId: sixty, quantity: 1 }])).toMatchObject({ feePence: 549 });
     expect(
       await price([
         { catalogueItemId: sixty, quantity: 1 },
@@ -137,7 +137,7 @@ describe('the worked examples, priced by the server', () => {
     ).toMatchObject({ feePence: 899 });
   });
 
-  it('Mary, milk, bread and eggs, pays as she goes: £4.69 + £1.50 + £10.99 = £17.18', async () => {
+  it('Mary, milk, bread and eggs, pays as she goes: £4.69 + £1.50 + £6.99 = £13.18', async () => {
     const lines = [
       { catalogueItemId: await product('Milk', 125), quantity: 1 },
       { catalogueItemId: await product('Bread', 95), quantity: 1 },
@@ -146,8 +146,8 @@ describe('the worked examples, priced by the server', () => {
     expect(await price(lines)).toMatchObject({
       goodsEstimatePence: 469,
       itemChargesPence: 150,
-      feePence: 1099,
-      totalPence: 1718,
+      feePence: 699,
+      totalPence: 1318,
     });
   });
 
@@ -161,15 +161,15 @@ describe('the worked examples, priced by the server', () => {
         confirmed: true,
         addressConfirmed: true,
         statement: 'Send my order and pay.',
-        agreedTotalPence: 7985,
+        agreedTotalPence: 7385,
       },
     });
     expect(placed.statusCode, placed.body).toBe(201);
     expect(placed.json().order).toMatchObject({
       goodsEstimatePence: 5836,
       itemChargesPence: 850,
-      feePence: 1299,
-      totalEstimatePence: 7985,
+      feePence: 699,
+      totalEstimatePence: 7385,
       deliveryPlan: 'payg',
     });
   });
@@ -194,7 +194,7 @@ describe('the first month', () => {
     expect(await remindFreeMonthEnding(harness.app.ctx, log)).toBe(1);
     expect(texts.at(-1)?.body).toMatch(/Your free month of Ozi Membership ends on /);
     expect(texts.at(-1)?.body).toMatch(/Nothing will be taken\./);
-    expect(texts.at(-1)?.body).toMatch(/you can choose to join for £10\.00 a month/);
+    expect(texts.at(-1)?.body).toMatch(/you can choose to join for £4\.99 a month/);
     expect(texts.at(-1)?.body).toMatch(/If you don't, you simply pay as you go/);
     // Once only.
     expect(await remindFreeMonthEnding(harness.app.ctx, log)).toBe(0);
@@ -214,14 +214,14 @@ describe('joining a plan', () => {
   it('needs the monthly price and the monthly taking agreed, and takes nothing without both', async () => {
     const refused = await post('/plans/join', { plan: 'membership' });
     expect(refused.statusCode).toBe(400);
-    expect(refused.json().error.message).toMatch(/agree to the price first: £10\.00 a month/);
+    expect(refused.json().error.message).toMatch(/agree to the price first: £4\.99 a month/);
     const half = await post('/plans/join', { plan: 'membership', priceAccepted: true });
     expect(half.statusCode).toBe(400);
     expect(half.json().error.message).toMatch(/taken each month until you cancel/);
     expect(charges()).toEqual([]);
   });
 
-  it('Membership in the free month: member delivery now, the first £10 when the month ends', async () => {
+  it('Membership in the free month: member delivery now, the first £4.99 when the month ends', async () => {
     const joined = await post('/plans/join', {
       plan: 'membership',
       priceAccepted: true,
@@ -233,24 +233,24 @@ describe('joining a plan', () => {
       plan: 'membership',
       deliveryPlan: 'membership',
       renews: true,
-      monthlyPence: 1000,
+      monthlyPence: 499,
     });
     expect(joined.json().message).toMatch(
-      /Your free month carries on: the first £10\.00 is taken on/,
+      /Your free month carries on: the first £4\.99 is taken on/,
     );
 
-    // At the end of the free month, the first £10 is taken, and the same date next month.
+    // At the end of the free month, the first £4.99 is taken, and the same date next month.
     harness.setNow(new Date(addMonths(START, 1).getTime() + 60_000));
     expect(await renewPlans(harness.app.ctx, log)).toBe(1);
     expect(charges()).toEqual([
-      expect.objectContaining({ input: expect.objectContaining({ amountPence: 1000 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ amountPence: 499 }) }),
     ]);
     const after = await harness.repository.shoppers.findById(shopper.shopperId);
     expect(after?.planUntil?.toISOString()).toBe(addMonths(START, 2).toISOString());
-    expect(texts.at(-1)?.body).toMatch(/£10\.00 was taken for another month of Ozi Membership/);
+    expect(texts.at(-1)?.body).toMatch(/£4\.99 was taken for another month of Ozi Membership/);
   });
 
-  it('Plus takes £15 now, brings delivery to £6.99 up to £60 of shopping, and shows no adverts', async () => {
+  it('Plus takes £15 now, brings delivery to £5.49 up to £60 of shopping, and shows no adverts', async () => {
     await harness.repository.shoppers.update(shopper.shopperId, { freeMonthUntil: null });
     const joined = await post('/plans/join', {
       plan: 'plus',
@@ -260,7 +260,7 @@ describe('joining a plan', () => {
     expect(joined.statusCode, joined.body).toBe(200);
     expect(charges()[0]?.input).toEqual(expect.objectContaining({ amountPence: 1500 }));
     const priced = await price(await johnsBasket());
-    expect(priced).toMatchObject({ feePence: 699, totalPence: 5836 + 850 + 699 });
+    expect(priced).toMatchObject({ feePence: 549, totalPence: 5836 + 850 + 549 });
     const advert = await harness.app.inject({
       method: 'GET',
       url: '/spotlight?q=milk',
@@ -341,7 +341,7 @@ describe('Ozi Family and Carer', () => {
     );
   }
 
-  it('is for up to four people in different homes, all on £6.99 delivery up to £60 of shopping', async () => {
+  it('is for up to four people in different homes, all on £5.49 delivery up to £60 of shopping', async () => {
     const { code, dad } = await familyOf(null);
     for (const [index, name] of ['Aunt', 'Gran'].entries()) {
       const other = await signUpShopper(harness, {
@@ -356,7 +356,7 @@ describe('Ozi Family and Carer', () => {
     expect(full.json().error.message).toMatch(/up to 4 people/);
     const milk = await product('Milk', 125);
     expect(await price([{ catalogueItemId: milk, quantity: 2 }], dad)).toMatchObject({
-      feePence: 699,
+      feePence: 549,
       deliveryPlan: 'plus',
     });
   });
@@ -367,7 +367,7 @@ describe('Ozi Family and Carer', () => {
     const placed = await familyOrder(
       dad,
       [{ catalogueItemId: milk, quantity: 2 }],
-      250 + 100 + 699,
+      250 + 100 + 549,
     );
     expect(placed.statusCode, placed.body).toBe(201);
     const order = placed.json().order;
@@ -389,7 +389,7 @@ describe('Ozi Family and Carer', () => {
     const { dad } = await familyOf(1000);
     const milk = await product('Milk', 125);
     const lines = [{ catalogueItemId: milk, quantity: 8 }];
-    const total = 1000 + 400 + 699;
+    const total = 1000 + 400 + 549;
     const placed = await familyOrder(dad, lines, total);
     expect(placed.statusCode, placed.body).toBe(201);
     expect(placed.json()).toMatchObject({ waitingForApproval: true });
@@ -455,7 +455,7 @@ describe('Ozi Plus extras', () => {
       shopperId: shopper.shopperId,
       status: 'delivered',
       goodsEstimatePence: 100,
-      feePence: 799,
+      feePence: 549,
       totalEstimatePence: 949,
       deliveryAddress: '1 High Street',
       items: [],
@@ -481,9 +481,9 @@ describe('organisations', () => {
       organisationId: organisation.id,
     });
     expect(await price(await johnsBasket())).toMatchObject({
-      feePence: 799,
+      feePence: 549,
       itemChargesPence: 850,
-      totalPence: 7485,
+      totalPence: 7235,
       deliveryPlan: 'membership',
     });
   });

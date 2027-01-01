@@ -1,8 +1,9 @@
 /**
  * Restaurant pricing and Ozi Preferred Partners (Anthony, 30 October 2026).
  *
- * A restaurant, café or takeaway order: dishes at shop prices with the normal item charge, the
- * flat £12 restaurant fee in place of delivery (£5 of it the Runner's), a £10 smallest order,
+ * A restaurant, café or takeaway order, as re-priced on 1 January 2027 (ruling 107): dishes at
+ * shop prices with no item charge, a flat restaurant fee in place of delivery (£3.99 from a
+ * partner giving 20% or more, £2.99 of it on a monthly plan, £6.99 otherwise), a £12 smallest order,
  * never mixed with other shopping; no commission; an agreed discount for Ozi that the Runner is
  * told, the till is checked against, the spending card is loaded with and the pay-back is
  * limited by, while the Shopper pays shop prices and Ozi keeps the difference. A restaurant whose
@@ -145,34 +146,50 @@ async function beingShopped(dish: string, quantity: number, agreedTotalPence: nu
 }
 
 describe('a restaurant order is priced apart from groceries', () => {
-  it('has the £12 restaurant fee in place of delivery, at shop prices with the item charge', async () => {
+  it('has the £3.99 partner fee in place of delivery, at shop prices with no item charge', async () => {
     const { dish } = await restaurant(20, 650);
     const priced = await price([{ catalogueItemId: dish, quantity: 2 }]);
     expect(priced.statusCode, priced.body).toBe(200);
-    // £13 of dishes at the shop's own price, £1 of item charge on each, £12 restaurant fee.
+    // £13 of dishes at the shop's own price, no item charge, £3.99 partner fee.
     expect(priced.json()).toMatchObject({
       goodsEstimatePence: 1300,
-      itemChargesPence: 200,
-      feePence: 1200,
+      itemChargesPence: 0,
+      feePence: 399,
       allowanceExtraPence: 0,
-      totalPence: 2700,
+      totalPence: 1699,
       restaurant: { name: expect.stringContaining('Mama Joy') },
     });
     expect(priced.json().explanation).toContain(
-      'The restaurant fee is £12.00, in place of delivery.',
+      'The restaurant fee is £3.99, in place of delivery.',
     );
     // The Shopper is never told the counter price: they see and pay shop prices.
     expect(priced.body).not.toContain('1040');
-    expect(priced.json().lines[0]).toMatchObject({ unitPricePence: 650, unitDisplayPence: 750 });
+    expect(priced.json().lines[0]).toMatchObject({ unitPricePence: 650, unitDisplayPence: 650 });
   });
 
-  it('refuses a restaurant basket under £10, in plain words', async () => {
-    const { dish } = await restaurant(0, 999);
+  it('is £2.99 from a partner on a monthly plan, and £6.99 from a restaurant with no deal', async () => {
+    const { dish } = await restaurant(20, 650);
+    const plain = await restaurant(19, 650);
+    const noDeal = [{ catalogueItemId: plain.dish, quantity: 2 }];
+    expect((await price(noDeal)).json()).toMatchObject({ feePence: 699, totalPence: 1999 });
+    await harness.repository.shoppers.update(shopper.shopperId, {
+      plan: 'membership',
+      planUntil: new Date('2026-11-29T10:00:00.000Z'),
+    });
+    expect((await price([{ catalogueItemId: dish, quantity: 2 }])).json()).toMatchObject({
+      feePence: 299,
+      totalPence: 1599,
+    });
+    expect((await price(noDeal)).json()).toMatchObject({ feePence: 699, totalPence: 1999 });
+  });
+
+  it('refuses a restaurant basket under £12, in plain words', async () => {
+    const { dish } = await restaurant(0, 1199);
     const priced = await price([{ catalogueItemId: dish, quantity: 1 }]);
     expect(priced.statusCode).toBe(422);
     expect(priced.json().error).toMatchObject({
       code: 'restaurant_minimum',
-      message: 'The smallest restaurant order is £10. Please add something more.',
+      message: 'The smallest restaurant order is £12. Please add something more.',
     });
     // A real minimum: the order cannot be sent either.
     const placed = await post(
@@ -186,7 +203,7 @@ describe('a restaurant order is priced apart from groceries', () => {
           addressConfirmed: true,
           channel: 'button',
           statement: 'Send my order and pay.',
-          agreedTotalPence: 999 + 100 + 1200,
+          agreedTotalPence: 1199 + 699,
         },
       },
       shopper.authHeader,
@@ -212,53 +229,52 @@ describe('a restaurant order is priced apart from groceries', () => {
     expect(twoPlaces.json().error.code).toBe('restaurant_mixed');
   });
 
-  it('leaves grocery pricing exactly as it was', async () => {
+  it('prices groceries apart, with their item charge and delivery', async () => {
     const priced = await price([{ catalogueItemId: milk, quantity: 2 }]);
     expect(priced.json()).toMatchObject({
       goodsEstimatePence: 250,
       itemChargesPence: 100,
-      feePence: 1099,
+      feePence: 699,
       totalPence: 250 + 100 + 699,
       restaurant: null,
     });
-    expect(priced.json().explanation).toContain('Delivery is £10.99.');
+    expect(priced.json().explanation).toContain('Delivery is £6.99.');
   });
 
-  it('places the order with the £12 fee, £5 of it the Runner’s, and the discount kept on it', async () => {
-    const { shop, dish } = await restaurant(20, 1000);
-    const orderId = await placeOrder(dish, 1, 1000 + 100 + 1200);
+  it('places the order with the £3.99 fee, the Runner’s £5 untouched, and the discount kept on it', async () => {
+    const { shop, dish } = await restaurant(20, 1500);
+    const orderId = await placeOrder(dish, 1, 1500 + 399);
     const order = (await harness.repository.orders.findById(orderId))!;
     expect(order).toMatchObject({
-      goodsEstimatePence: 1000,
-      itemChargesPence: 100,
-      feePence: 1200,
-      totalEstimatePence: 2300,
+      goodsEstimatePence: 1500,
+      itemChargesPence: 0,
+      feePence: 399,
+      totalEstimatePence: 1899,
       runnerPaymentPence: 500,
       restaurantShopId: shop.id,
       restaurantDiscountPercent: 20,
     });
   });
 
-  it('charges £14 on a big order, whose Runner is paid £7, so Ozi still keeps £7', async () => {
-    // Four £30 dishes: £120, the large-order line (Rule Two). Anthony, 30 October 2026.
+  it('keeps the £6.99 fee on a big order, while its Runner is paid £7', async () => {
+    // Four £30 dishes: £120, the large-order line (Rule Two). The fee is flat (ruling 107).
     const { dish } = await restaurant(0, 3000);
     const priced = await price([{ catalogueItemId: dish, quantity: 4 }]);
     expect(priced.statusCode, priced.body).toBe(200);
-    expect(priced.json()).toMatchObject({ goodsEstimatePence: 12000, feePence: 1400 });
+    expect(priced.json()).toMatchObject({ goodsEstimatePence: 12000, feePence: 699 });
     expect(priced.json().explanation).toContain(
-      'The restaurant fee is £14.00, in place of delivery.',
+      'The restaurant fee is £6.99, in place of delivery.',
     );
     const orderId = await placeOrder(dish, 4, priced.json().totalPence as number);
     const order = (await harness.repository.orders.findById(orderId))!;
-    expect(order).toMatchObject({ feePence: 1400, runnerPaymentPence: 700 });
-    expect(order.feePence - order.runnerPaymentPence).toBe(700);
+    expect(order).toMatchObject({ feePence: 699, runnerPaymentPence: 700 });
   });
 });
 
 describe('the agreed mark-up (Anthony, 30 October 2026)', () => {
   const DISCLOSURE = 'Prices on Ozi may be higher than in the restaurant.';
 
-  it('has the Shopper pay the marked-up price, the item charge on it, and says so', async () => {
+  it('has the Shopper pay the marked-up price, and says so', async () => {
     // A £10 dish, 50% mark-up and 20% discount: the Shopper sees £15.
     const { shop, dish } = await restaurant(20, 1000);
     const set = await post(`/staff/partners/${shop.id}`, { agreedMarkupPercent: 50 }, STAFF);
@@ -268,12 +284,12 @@ describe('the agreed mark-up (Anthony, 30 October 2026)', () => {
 
     const priced = await price([{ catalogueItemId: dish, quantity: 1 }]);
     expect(priced.statusCode, priced.body).toBe(200);
-    // £15 shown, the item charge on £15 (50p + 2 × 50p), then the £12 restaurant fee.
+    // £15 shown, no item charge, then the £3.99 partner fee.
     expect(priced.json()).toMatchObject({
       goodsEstimatePence: 1500,
-      itemChargesPence: 150,
-      feePence: 1200,
-      totalPence: 2850,
+      itemChargesPence: 0,
+      feePence: 399,
+      totalPence: 1899,
       restaurant: { priceNote: DISCLOSURE },
     });
     expect(priced.json().explanation).toContain(DISCLOSURE);
@@ -292,7 +308,7 @@ describe('the agreed mark-up (Anthony, 30 October 2026)', () => {
   it('records what the Shopper paid per dish, and the Runner pays and is paid back the counter price', async () => {
     const { shop, dish } = await restaurant(20, 1000);
     await post(`/staff/partners/${shop.id}`, { agreedMarkupPercent: 50 }, STAFF);
-    const { orderId } = await beingShopped(dish, 1, 2850);
+    const { orderId } = await beingShopped(dish, 1, 1899);
     const placed = (await harness.repository.orders.findById(orderId))!;
     expect(placed.items[0]).toMatchObject({
       estimatedPricePence: 1500,
@@ -309,7 +325,7 @@ describe('the agreed mark-up (Anthony, 30 October 2026)', () => {
       runner.authHeader,
     );
     expect(sent.statusCode, sent.body).toBe(200);
-    expect(sent.json().repricing).toMatchObject({ receiptTotalPence: 800, finalTotalPence: 2850 });
+    expect(sent.json().repricing).toMatchObject({ receiptTotalPence: 800, finalTotalPence: 1899 });
     expect(sent.json().reimbursement).toMatchObject({ kind: 'paid', pence: 800 });
     // Ozi keeps the £5 mark-up and the £2 discount on the dish.
     const order = (await harness.repository.orders.findById(orderId))!;
@@ -355,57 +371,57 @@ describe('the agreed mark-up (Anthony, 30 October 2026)', () => {
 
 describe('the agreed discount, all the way to the counter', () => {
   it('tells the Runner the discounted amount, checks the till against it, and pays that back', async () => {
-    const { dish } = await restaurant(20, 1000);
-    const { orderId } = await beingShopped(dish, 1, 2300);
+    const { dish } = await restaurant(20, 1500);
+    const { orderId } = await beingShopped(dish, 1, 1899);
     const current = (await get('/jobs/current', runner.authHeader)).json().job;
-    // £10 at shop price, 20% off: the Runner pays £8 at the counter.
-    expect(current.goodsEstimatePence).toBe(800);
-    expect(current.items[0].estimatedPricePence).toBe(800);
+    // £15 at shop price, 20% off: the Runner pays £12 at the counter.
+    expect(current.goodsEstimatePence).toBe(1200);
+    expect(current.items[0].estimatedPricePence).toBe(1200);
     expect(current.counterWords).toMatch(
-      /^Pay Mama Joy \d+ £8\.00 at the counter: the price agreed with/,
+      /^Pay Mama Joy \d+ £12\.00 at the counter: the price agreed with/,
     );
 
     const sent = await post(
       `/orders/${orderId}/receipt`,
-      { receiptTotalPence: 800 },
+      { receiptTotalPence: 1200 },
       runner.authHeader,
     );
     expect(sent.statusCode, sent.body).toBe(200);
     // Exactly what was expected at the counter: the Shopper pays exactly the shop prices.
     expect(sent.json().repricing).toEqual({
-      receiptTotalPence: 800,
-      receiptFeePence: 1200,
-      finalTotalPence: 2300,
+      receiptTotalPence: 1200,
+      receiptFeePence: 399,
+      finalTotalPence: 1899,
       differenceFromEstimatePence: 0,
     });
     expect(sent.json().settled).toEqual({ kind: 'even' });
-    // The Runner is paid back what they paid: £8, never the £10 shop price.
-    expect(sent.json().reimbursement).toMatchObject({ kind: 'paid', pence: 800 });
-    // Ozi keeps the difference: the Shopper paid £10 for the dish, the restaurant was paid £8.
+    // The Runner is paid back what they paid: £12, never the £15 shop price.
+    expect(sent.json().reimbursement).toMatchObject({ kind: 'paid', pence: 1200 });
+    // Ozi keeps the difference: the Shopper paid £15 for the dish, the restaurant was paid £12.
     const order = (await harness.repository.orders.findById(orderId))!;
     expect(
       order.finalTotalPence! - order.itemChargesPence - order.feePence - order.receiptTotalPence!,
-    ).toBe(200);
+    ).toBe(300);
   });
 
   it('holds a pay-back for a person above the limit on the discounted amount, not the shop price', async () => {
-    const { dish } = await restaurant(20, 1000);
-    const { orderId } = await beingShopped(dish, 1, 2300);
-    // The limit is the larger of £5 or a fifth of £8: £5. £13.01 at the counter is over it,
-    // though it would have been within it on the £10 shop price.
+    const { dish } = await restaurant(20, 1500);
+    const { orderId } = await beingShopped(dish, 1, 1899);
+    // The limit is the larger of £5 or a fifth of £12: £5. £17.01 at the counter is over it,
+    // though it would have been within it on the £15 shop price.
     const sent = await post(
       `/orders/${orderId}/receipt`,
-      { receiptTotalPence: 1301 },
+      { receiptTotalPence: 1701 },
       runner.authHeader,
     );
     expect(sent.statusCode, sent.body).toBe(200);
     expect(sent.json().settled).toMatchObject({ kind: 'needs-person', reason: 'over the limit' });
-    expect(sent.json().reimbursement).toMatchObject({ kind: 'waiting', pence: 1301 });
+    expect(sent.json().reimbursement).toMatchObject({ kind: 'waiting', pence: 1701 });
   });
 
   it('settles a dish missing at the shop price of what was paid', async () => {
     const { dish } = await restaurant(20, 1000);
-    const { orderId } = await beingShopped(dish, 2, 2000 + 200 + 1200);
+    const { orderId } = await beingShopped(dish, 2, 2000 + 399);
     // Two £10 dishes, £16 expected at the counter; one missing, £8 paid.
     const sent = await post(
       `/orders/${orderId}/receipt`,
@@ -413,7 +429,7 @@ describe('the agreed discount, all the way to the counter', () => {
       runner.authHeader,
     );
     expect(sent.json().repricing).toMatchObject({
-      finalTotalPence: 1000 + 200 + 1200,
+      finalTotalPence: 1000 + 399,
       differenceFromEstimatePence: 800,
     });
     expect(sent.json().settled).toEqual({ kind: 'refunded', pence: 1000 });
@@ -431,12 +447,12 @@ describe('the agreed discount, all the way to the counter', () => {
       { ...runner.authHeader, 'user-agent': 'TestPhone/1.0' },
     );
     expect(card.statusCode, card.body).toBe(200);
-    const { dish } = await restaurant(20, 1000);
-    const { accepted } = await beingShopped(dish, 1, 2300);
-    // £8 at the counter, plus the margin of £5: £13, never the £10 shop price plus margin.
-    expect(accepted.till).toMatchObject({ payMethodUsed: 'card', cardLimitPence: 1300 });
+    const { dish } = await restaurant(20, 1500);
+    const { accepted } = await beingShopped(dish, 1, 1899);
+    // £12 at the counter, plus the margin of £5: £17, never the £15 shop price plus margin.
+    expect(accepted.till).toMatchObject({ payMethodUsed: 'card', cardLimitPence: 1700 });
     const load = harness.payments.calls.find((call) => call.kind === 'card_load');
-    expect(load?.input).toMatchObject({ limitPence: 1300, restaurant: true });
+    expect(load?.input).toMatchObject({ limitPence: 1700, restaurant: true });
   });
 
   it('pays nothing on a grocery order differently', async () => {
@@ -511,7 +527,9 @@ describe('Ozi Preferred Partner', () => {
       shopId: preferred.shop.id,
       name: preferred.shop.name,
       markedUp: false,
+      partner: true,
     });
+    expect(found.items[1].restaurant.partner).toBe(false);
     expect(found.ranking).toMatch(
       /Preferred Partners, who give .+ a better price, are shown first\./,
     );

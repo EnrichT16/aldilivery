@@ -208,7 +208,7 @@ describe('gift cards', () => {
     );
     expect(order.statusCode, order.body).toBe(201);
     expect(order.json().message).toMatch(
-      /£14\.49\. £14\.49 of gift card money is going straight back to your card\./,
+      /£10\.49\. £10\.49 of gift card money is going straight back to your card\./,
     );
     expect(refunds()).toEqual([
       expect.objectContaining({ input: expect.objectContaining({ amountPence: 1049 }) }),

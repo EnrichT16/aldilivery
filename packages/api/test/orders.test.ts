@@ -559,7 +559,7 @@ describe('ordering by voice (Sections D and E)', () => {
     });
     expect(response.statusCode).toBe(400);
     expect(response.json().error.message).toMatch(
-      /^A payment confirmed by voice alone can be up to £10\.00\. This one is £14\.49, so please confirm it by touch/,
+      /^A payment confirmed by voice alone can be up to £10\.00\. This one is £10\.49, so please confirm it by touch/,
     );
     expect(strict.payments.calls).toHaveLength(0);
   });

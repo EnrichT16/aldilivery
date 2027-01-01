@@ -146,7 +146,7 @@ async function deliveredOrder(
     shopperId,
     status: 'delivered',
     goodsEstimatePence: 1200,
-    feePence: 1099,
+    feePence: 699,
     totalEstimatePence: 2299,
     deliveryAddress: options.deliveryAddress ?? '40 Canterbury Street, Gillingham ME7 5UH',
     items: [{ catalogueItemId: item.id, name: item.name, quantity: 1, estimatedPricePence: 1200 }],

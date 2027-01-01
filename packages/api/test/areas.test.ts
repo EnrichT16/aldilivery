@@ -353,7 +353,7 @@ describe('a telephone order paid by link where there is no Runner yet', () => {
       shopperId: shopper.shopperId,
       status: 'confirmed',
       goodsEstimatePence: 89,
-      feePence: 1099,
+      feePence: 699,
       totalEstimatePence: 1239,
       deliveryAddress: '',
       items: [],
