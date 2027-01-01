@@ -92,6 +92,22 @@ async function staffToken(role: string, username: string): Promise<Record<string
   return { 'x-staff-token': token };
 }
 
+/** The founder, signed in as himself: his yes alone sends an Ambassador's payment (ruling 107). */
+async function ownerToken(): Promise<Record<string, string>> {
+  await post(
+    '/staff/owner',
+    { name: 'Anthony', username: 'anthony', password: 'a long password', passcode: '123456#' },
+    STAFF,
+  );
+  const signedIn = await post(
+    '/staff/sign-in',
+    { username: 'anthony', password: 'a long password', passcode: '123456#', remember: true },
+    { 'cf-ipcountry': 'GB' },
+  );
+  expect(signedIn.statusCode, signedIn.body).toBe(200);
+  return { 'x-staff-token': signedIn.json().token as string };
+}
+
 let personCount = 0;
 
 /** A referred Shopper, made directly, with or without an order delivered. */
@@ -1057,7 +1073,22 @@ describe('Ambassador money is tamper-proof (ruled 30 October 2026)', () => {
 
     const sent = await post('/ambassador/withdraw', {}, ada.authHeader);
     expect(sent.statusCode, sent.body).toBe(200);
-    expect(sent.json()).toEqual(expect.objectContaining({ status: 'sent', amountPence: 1200 }));
+    // Nothing goes until the founder says yes (ruling 107).
+    expect(sent.json()).toEqual(
+      expect.objectContaining({ status: 'waiting_approval', amountPence: 1200 }),
+    );
+    expect(sent.json().message).toMatch(/The founder approves every payment before it is sent\.$/);
+    expect(harness.payments.calls.some((call) => call.kind === 'transfer')).toBe(false);
+    const [asked] = await harness.repository.ambassadors.listWithdrawalsFor(
+      'shopper',
+      ada.shopperId,
+    );
+    const yes = await post(
+      `/staff/ambassadors/withdrawals/${asked!.id}/approve`,
+      { by: 'Anthony' },
+      await ownerToken(),
+    );
+    expect(yes.statusCode, yes.body).toBe(200);
     const transfer = harness.payments.calls.filter((call) => call.kind === 'transfer').at(-1);
     expect(transfer?.input).toEqual(expect.objectContaining({ amountPence: 1200 }));
     expect(await summary(ada.shopperId)).toEqual(
@@ -1121,8 +1152,11 @@ describe('Ambassador money is tamper-proof (ruled 30 October 2026)', () => {
     expect(sent.statusCode, sent.body).toBe(200);
   });
 
-  it('holds a withdrawal over £500 in a month, or from somebody flagged, for staff to approve', async () => {
+  it('holds a withdrawal over £500 in a month, or from somebody flagged, even with the founder’s yes to each switched off', async () => {
     const { ada, shop } = await tiedShop();
+    // As before ruling 107: only a large or flagged one waits, and staff may approve it.
+    const ctx = harness.app.ctx as unknown as { config: { ambassador: object } };
+    ctx.config.ambassador = { ...ctx.config.ambassador, ownerApprovesEveryPayment: false };
     await post('/ambassador/bank', {}, { ...ada.authHeader, origin: 'http://localhost:5173' });
     await earn(ada.shopperId, shop.id, 60_000);
     const asked = await post('/ambassador/withdraw', {}, ada.authHeader);

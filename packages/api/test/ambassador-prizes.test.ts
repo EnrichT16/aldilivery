@@ -1,13 +1,13 @@
 /**
- * Top Ambassador of the month and the first-business bonus (Anthony, 2 November 2026, ruling
- * 91), each proved against the real services with the memory repository and the fake clock:
+ * Top Ambassador of the month (Anthony, 2 November 2026, ruling 91) and the bonuses for each
+ * restaurant (1 January 2027, ruling 107), each proved against the real services with the memory repository and the fake clock:
  *
  * 1. The month's decision: the most confirmed, ordering businesses wins; ties by who got there
  *    first; at least two; a business confirmed last month, or one with no order, does not count.
  * 2. The bar: paid only when Ozi's net income from Ambassador-brought businesses reaches £125;
  *    below it, the decision is kept, nobody is paid, and the dashboard says so plainly.
  * 3. The sweep on the hourly timer is idempotent, and the prize sits under the 30-day hold.
- * 4. The first-business bonus at the 4th paid order, postponed by a refund, once in a life.
+ * 4. The restaurant bonuses at the 5th and 20th paid order, postponed by a refund, once each.
  * 5. The dashboard words, with nobody else's count and no company figure.
  * 6. The terms version bump forces every Ambassador to agree again before withdrawing.
  * 7. The owner's view, and the owner alone.
@@ -20,9 +20,9 @@ import type { Order } from '../src/domain.js';
 import {
   ambassadorPrizesForVoice,
   decideMonth,
-  firstBusinessState,
   monthTakings,
   prizePanel,
+  restaurantProgress,
   sweepAmbassadorPrizes,
 } from '../src/services/ambassador-prizes.js';
 import { ambassadorSummary, creditAmbassadorShares } from '../src/services/ambassadors.js';
@@ -87,11 +87,16 @@ let shops = 0;
  * An approved grocery shop partner, tied to this Ambassador and confirmed by the business at
  * `confirmedAt` (its own code, services/ambassador-protection.ts).
  */
-async function confirmedShop(who: { id: string }, confirmedAt: Date) {
+async function confirmedShop(
+  who: { id: string },
+  confirmedAt: Date,
+  kind: 'shop' | 'food' = 'shop',
+) {
   shops += 1;
   const joined = await post('/partner/join', {
-    name: `Corner Shop ${shops}`,
-    kind: 'shop',
+    name: kind === 'food' ? `Mama Joy ${shops}` : `Corner Shop ${shops}`,
+    kind,
+    about: 'Good things.',
     address: '12 High Street, Gillingham',
     postcode: 'ME7 1AA',
     hours: 'Monday to Saturday 7am to 5pm',
@@ -117,10 +122,10 @@ async function confirmedShop(who: { id: string }, confirmedAt: Date) {
 /**
  * A paid, delivered order of one £60 thing from this shop at `at`, with the Ambassador's share
  * recorded as a delivery records it. Ozi's net on it (ruling 91): the fee less the Runner's
- * five pounds (£5.99), the item charges (£5.50), less the processor (£1.27 on £70.99) and the
- * Ambassador's share (6p): £10.16.
+ * five pounds (£1.99), the item charges (£5.50), less the processor (£1.21 on £66.99) and the
+ * Ambassador's share (6p): £6.22.
  */
-const NET_PER_ORDER = 1099 - 500 + 550 - 127 - 6;
+const NET_PER_ORDER = 699 - 500 + 550 - 121 - 6;
 
 async function order(shopId: string, at: Date, pricePence = 6000): Promise<Order> {
   const product = await harness.repository.partnerProducts.create({
@@ -149,7 +154,7 @@ async function order(shopId: string, at: Date, pricePence = 6000): Promise<Order
     shopperId: buyer.id,
     status: 'delivered',
     goodsEstimatePence: pricePence,
-    feePence: 1099,
+    feePence: 699,
     totalEstimatePence: pricePence + 699,
     deliveryAddress: `${people} Canterbury Street, Gillingham ME7 5UH`,
     items: [
@@ -157,6 +162,49 @@ async function order(shopId: string, at: Date, pricePence = 6000): Promise<Order
     ],
   });
   const delivered = (await harness.repository.orders.update(made.id, { deliveredAt: at })) as Order;
+  await creditAmbassadorShares(harness.app.ctx, delivered);
+  return delivered;
+}
+
+/** A £20 takeaway from this restaurant, at its 20% partner discount: £4 to us, 20p of it theirs. */
+async function takeaway(shopId: string, at: Date, patch: Partial<Order> = {}): Promise<Order> {
+  people += 1;
+  const buyer = await harness.repository.shoppers.create({
+    displayName: 'Buyer',
+    phone: `+4477009${String(70_000 + people).slice(-5)}`,
+    handle: `buyer-${people}`,
+  });
+  const product = await harness.repository.partnerProducts.create({
+    partnerShopId: shopId,
+    name: 'Jollof rice',
+    pricePence: 2000,
+    tags: '',
+    expiresOn: null,
+    photo: null,
+    photoType: null,
+  });
+  const item = await harness.repository.catalogue.create({
+    name: 'Jollof rice',
+    category: 'From the restaurant',
+    estimatedPricePence: 2000,
+    source: 'partner_feed',
+    externalRef: `partner:${product.id}`,
+  });
+  const made = await harness.repository.orders.create({
+    shopperId: buyer.id,
+    status: 'delivered',
+    goodsEstimatePence: 2000,
+    feePence: 399,
+    totalEstimatePence: 2399,
+    deliveryAddress: `${people} Canterbury Street, Gillingham ME7 5UH`,
+    restaurantShopId: shopId,
+    restaurantDiscountPercent: 20,
+    items: [{ catalogueItemId: item.id, name: item.name, quantity: 1, estimatedPricePence: 2000 }],
+  });
+  const delivered = (await harness.repository.orders.update(made.id, {
+    deliveredAt: at,
+    ...patch,
+  })) as Order;
   await creditAmbassadorShares(harness.app.ctx, delivered);
   return delivered;
 }
@@ -315,6 +363,9 @@ describe('3. the sweep, and the hold', () => {
     const first = await confirmedShop(ada, november(3));
     await overTheBar(first.id);
     await order((await confirmedShop(ada, november(9))).id, november(10));
+    // A restaurant with five orders, whose £5 is due.
+    const cafe = await confirmedShop(ada, november(2), 'food');
+    for (let n = 0; n < 5; n += 1) await takeaway(cafe.id, november(3 + n));
 
     // Still November: nothing to decide.
     expect(await sweepAmbassadorPrizes(harness.app.ctx)).toEqual({ decided: 0, bonuses: 1 });
@@ -370,109 +421,115 @@ describe('3. the sweep, and the hold', () => {
       barWords: 'Not enough orders yet this month for the prize.',
       lastMonthWords: "Last month's Top Ambassador: Ada, who won £25.",
       firstBusinessWords:
-        'When your first confirmed business completes 4 orders, you earn a £10 one-off bonus.',
+        'For each restaurant you bring in, you earn £5 once it has 5 paid orders, and £15 more once it has 20.',
+      levelWords:
+        "You have brought in 0 businesses. You earn 5% on restaurants, for 6 months from each one's approval. At 10, it goes up to 7% for 12 months.",
     });
     expect(JSON.stringify(seen)).not.toContain('Obi');
   });
 });
 
-describe('4. the first-business bonus', () => {
-  it('is credited at the 4th paid order, held from that delivery, once in a life', async () => {
+describe('4. the restaurant bonuses (ruling 107)', () => {
+  const bonuses = async (id: string) =>
+    (await harness.repository.ambassadors.listFor('shopper', id)).filter(
+      (entry) => entry.kind === 'restaurant-bonus',
+    );
+
+  it('are £5 at the 5th paid order and £15 more at the 20th, each once, held from that delivery', async () => {
     await build();
     const ada = await ambassador('Ada Obi');
-    const shop = await confirmedShop(ada, november(3));
-    for (const day of [4, 5, 6]) await order(shop.id, november(day));
-    let words = (await get('/referrals/me', ada.authHeader)).json().ambassador.prize
-      .firstBusinessWords;
-    expect(words).toBe(
-      'Your first business has completed 3 of 4 orders. At 4, you earn a £10 one-off bonus.',
-    );
-    expect(
-      await harness.repository.ambassadors.findByReference(
-        `first-business-bonus:shopper:${ada.id}`,
-      ),
-    ).toBeNull();
+    const cafe = await confirmedShop(ada, november(1), 'food');
+    for (let n = 0; n < 4; n += 1) await takeaway(cafe.id, november(2 + n));
+    const words = async () =>
+      (await get('/referrals/me', ada.authHeader)).json().ambassador.prize.firstBusinessWords;
+    expect(await words()).toBe(`${cafe.name} has 4 of 5 paid orders. At 5, you earn £5.`);
+    expect(await bonuses(ada.id)).toEqual([]);
 
-    await order(shop.id, november(7));
-    const summary = await ambassadorSummary(harness.app.ctx, 'shopper', ada.id);
-    const bonus = await harness.repository.ambassadors.findByReference(
-      `first-business-bonus:shopper:${ada.id}`,
-    );
-    expect(bonus).toEqual(
+    await takeaway(cafe.id, november(6));
+    // Five shares of 20p, and the £5.
+    expect((await ambassadorSummary(harness.app.ctx, 'shopper', ada.id)).pendingPence).toBe(600);
+    expect(await bonuses(ada.id)).toEqual([
       expect.objectContaining({
-        kind: 'first-business-bonus',
-        partnerShopId: shop.id,
-        amountPence: 1000,
-        at: november(7),
-        availableAt: new Date(november(7).getTime() + 30 * DAY),
+        partnerShopId: cafe.id,
+        amountPence: 500,
+        at: november(6),
+        availableAt: new Date(november(6).getTime() + 30 * DAY),
+        reference: `restaurant-bonus:${cafe.id}:5`,
       }),
-    );
-    expect(summary.pendingPence).toBe(4 * 6 + 1000);
-    words = (await get('/referrals/me', ada.authHeader)).json().ambassador.prize.firstBusinessWords;
-    expect(words).toBe(
-      'You earned your £10 one-off bonus when your first business completed 4 orders.',
-    );
+    ]);
+    expect(await words()).toBe(`${cafe.name} has 5 of 20 paid orders. At 20, you earn £15.`);
 
-    // A second business, however many orders, earns no second bonus.
-    const second = await confirmedShop(ada, november(10));
-    for (const day of [11, 12, 13, 14, 15]) await order(second.id, november(day));
+    for (let n = 0; n < 16; n += 1) await takeaway(cafe.id, november(7 + n));
     await ambassadorSummary(harness.app.ctx, 'shopper', ada.id);
-    expect(
-      (await harness.repository.ambassadors.listFor('shopper', ada.id)).filter(
-        (entry) => entry.kind === 'first-business-bonus',
-      ),
-    ).toHaveLength(1);
-  });
-
-  it('is postponed by a refund that takes the count back below 4, and comes with the next order', async () => {
-    await build();
-    const ada = await ambassador('Ada Obi');
-    const shop = await confirmedShop(ada, november(3));
-    const orders = [];
-    for (const day of [4, 5, 6]) orders.push(await order(shop.id, november(day)));
-    // The second order is refunded whole before the fourth is delivered.
-    await harness.repository.orders.update(orders[1]!.id, { status: 'refunded' });
-    await order(shop.id, november(7));
-    let state = await firstBusinessState(harness.app.ctx, 'shopper', ada.id);
-    expect(state.paidOrders).toBe(3);
-    expect(await ambassadorSummary(harness.app.ctx, 'shopper', ada.id)).toEqual(
-      expect.objectContaining({ pendingPence: 3 * 6 }),
-    );
-    expect(
-      await harness.repository.ambassadors.findByReference(
-        `first-business-bonus:shopper:${ada.id}`,
-      ),
-    ).toBeNull();
-
-    await order(shop.id, november(8));
-    await ambassadorSummary(harness.app.ctx, 'shopper', ada.id);
-    state = await firstBusinessState(harness.app.ctx, 'shopper', ada.id);
-    expect(state.paidOrders).toBe(4);
-    expect(state.credited).toEqual(expect.objectContaining({ amountPence: 1000, at: november(8) }));
-  });
-
-  it('counts the first confirmed business, not the first tied, and nothing for somebody removed', async () => {
-    await build();
-    const ada = await ambassador('Ada Obi');
-    const later = await confirmedShop(ada, november(10));
-    const first = await confirmedShop(ada, november(3));
-    for (const day of [11, 12, 13, 14]) await order(later.id, november(day));
-    const state = await firstBusinessState(harness.app.ctx, 'shopper', ada.id);
-    expect(state.shop?.id).toBe(first.id);
-    expect(state.paidOrders).toBe(0);
-    expect(await ambassadorSummary(harness.app.ctx, 'shopper', ada.id)).toEqual(
-      expect.objectContaining({ pendingPence: 4 * 6 }),
-    );
-
-    const agreement = (await harness.repository.ambassadors.findAgreement('shopper', ada.id))!;
-    await harness.repository.ambassadors.updateAgreement(agreement.id, { status: 'removed' });
-    for (const day of [4, 5, 6, 7]) await order(first.id, november(day));
     await sweepAmbassadorPrizes(harness.app.ctx);
-    expect(
-      await harness.repository.ambassadors.findByReference(
-        `first-business-bonus:shopper:${ada.id}`,
-      ),
-    ).toBeNull();
+    expect((await bonuses(ada.id)).map((entry) => entry.amountPence).sort()).toEqual([1500, 500]);
+    expect(await words()).toBe(`${cafe.name} has earned you every bonus.`);
+  });
+
+  it('are for every restaurant, and never for a shop or another branch', async () => {
+    await build();
+    const ada = await ambassador('Ada Obi');
+    const one = await confirmedShop(ada, november(1), 'food');
+    const two = await confirmedShop(ada, november(1), 'food');
+    const shop = await confirmedShop(ada, november(1));
+    const branch = await confirmedShop(ada, november(1), 'food');
+    await harness.repository.partnerShops.update(branch.id, { branchOfShopId: one.id });
+    for (let n = 0; n < 5; n += 1) {
+      for (const cafe of [one, two, branch]) await takeaway(cafe.id, november(2 + n));
+      await order(shop.id, november(2 + n));
+    }
+    await sweepAmbassadorPrizes(harness.app.ctx);
+    expect((await bonuses(ada.id)).map((entry) => entry.partnerShopId).sort()).toEqual(
+      [one.id, two.id].sort(),
+    );
+  });
+
+  it('wait for the next order when a refund takes the count back below 5', async () => {
+    await build();
+    const ada = await ambassador('Ada Obi');
+    const cafe = await confirmedShop(ada, november(1), 'food');
+    const orders = [];
+    for (let n = 0; n < 4; n += 1) orders.push(await takeaway(cafe.id, november(2 + n)));
+    await harness.repository.orders.update(orders[1]!.id, { status: 'refunded' });
+    await takeaway(cafe.id, november(6));
+    await ambassadorSummary(harness.app.ctx, 'shopper', ada.id);
+    const [row] = await restaurantProgress(harness.app.ctx, 'shopper', ada.id);
+    expect(row?.deliveredAt).toHaveLength(4);
+    expect(await bonuses(ada.id)).toEqual([]);
+
+    await takeaway(cafe.id, november(8));
+    await ambassadorSummary(harness.app.ctx, 'shopper', ada.id);
+    expect(await bonuses(ada.id)).toEqual([
+      expect.objectContaining({ amountPence: 500, at: november(8) }),
+    ]);
+  });
+
+  it('give nothing to somebody removed, nor the first one twice after the old £10 bonus', async () => {
+    await build();
+    const ada = await ambassador('Ada Obi');
+    const bola = await ambassador('Bola Adeyemi');
+    const hers = await confirmedShop(ada, november(1), 'food');
+    const his = await confirmedShop(bola, november(1), 'food');
+    const agreement = (await harness.repository.ambassadors.findAgreement('shopper', bola.id))!;
+    await harness.repository.ambassadors.updateAgreement(agreement.id, { status: 'removed' });
+    // Ada's restaurant already earned her the first-business bonus of ruling 91.
+    await harness.repository.ambassadors.add({
+      ambassadorKind: 'shopper',
+      ambassadorId: ada.id,
+      kind: 'first-business-bonus',
+      partnerShopId: hers.id,
+      orderId: null,
+      profitPence: 0,
+      amountPence: 1000,
+      reference: `first-business-bonus:shopper:${ada.id}`,
+      recordedBy: null,
+      at: november(1),
+    });
+    for (let n = 0; n < 20; n += 1) await takeaway(hers.id, november(2 + n));
+    for (let n = 0; n < 5; n += 1) await takeaway(his.id, november(2 + n));
+    await sweepAmbassadorPrizes(harness.app.ctx);
+    expect((await bonuses(ada.id)).map((entry) => entry.amountPence)).toEqual([1500]);
+    expect(await bonuses(bola.id)).toEqual([]);
   });
 });
 
@@ -481,18 +538,19 @@ describe('5. the dashboard words this month', () => {
     await build();
     const ada = await ambassador('Ada Obi');
     const bola = await ambassador('Bola Adeyemi');
-    const shop = await confirmedShop(ada, november(1));
-    await order(shop.id, november(2));
+    const shop = await confirmedShop(ada, november(1), 'food');
+    await takeaway(shop.id, november(2));
     let panel = (await get('/referrals/me', ada.authHeader)).json().ambassador.prize;
     expect(panel).toEqual({
       runs: true,
       standingWords: 'You have 1 confirmed, ordering business this month.',
       barWords: 'Not enough orders yet this month for the prize.',
       lastMonthWords: 'The Top Ambassador prize began in November 2026.',
-      firstBusinessWords:
-        'Your first business has completed 1 of 4 orders. At 4, you earn a £10 one-off bonus.',
+      firstBusinessWords: `${shop.name} has 1 of 5 paid orders. At 5, you earn £5.`,
+      levelWords:
+        "You have brought in 1 business. You earn 5% on restaurants, for 6 months from each one's approval. At 10, it goes up to 7% for 12 months.",
     });
-    await overTheBar(shop.id);
+    await overTheBar((await confirmedShop(ada, november(1))).id);
     panel = (await get('/referrals/me', bola.authHeader)).json().ambassador.prize;
     expect(panel.standingWords).toBe('You have 0 confirmed, ordering businesses this month.');
     expect(panel.barWords).toBe('The £25 prize is on this month.');
@@ -516,12 +574,12 @@ describe('5. the dashboard words this month', () => {
 describe('6. the terms version bump', () => {
   it('asks an Ambassador on the 31 October terms to agree again before withdrawing, and refuses the old version', async () => {
     await build();
-    expect(AMBASSADOR_TERMS_VERSION).toBe('2026-11-02');
+    expect(AMBASSADOR_TERMS_VERSION).toBe('2027-01-01');
     const ada = await ambassador('Ada Obi', '2026-10-31a');
     const me = (await get('/referrals/me', ada.authHeader)).json().ambassador;
     expect(me.termsChanged).toBe(true);
     expect(me.termsChangedWords).toBe(TERMS_CHANGED_WORDS);
-    expect(me.termsVersion).toBe('2026-11-02');
+    expect(me.termsVersion).toBe('2027-01-01');
     expect(me.canWithdraw).toBe(false);
     const withdraw = await post('/ambassador/withdraw', {}, ada.authHeader);
     expect(withdraw.statusCode).toBe(409);
@@ -565,7 +623,8 @@ describe('7. the owner', () => {
     const ada = await ambassador('Ada Obi');
     const first = await confirmedShop(ada, november(3));
     await overTheBar(first.id);
-    await order((await confirmedShop(ada, november(9))).id, november(10));
+    const cafe = await confirmedShop(ada, november(9), 'food');
+    for (let n = 0; n < 5; n += 1) await takeaway(cafe.id, november(10 + n));
     harness.setNow(DECEMBER);
     await sweepAmbassadorPrizes(harness.app.ctx);
 
@@ -590,8 +649,8 @@ describe('7. the owner', () => {
         firstBusinessBonuses: [
           expect.objectContaining({
             ambassadorName: 'Ada Obi',
-            business: first.name,
-            amountPence: 1000,
+            business: cafe.name,
+            amountPence: 500,
           }),
         ],
       }),
@@ -604,7 +663,8 @@ describe('7. the owner', () => {
     const ada = await ambassador('Ada Obi');
     const first = await confirmedShop(ada, november(3));
     await overTheBar(first.id);
-    await order((await confirmedShop(ada, november(9))).id, november(10));
+    const cafe = await confirmedShop(ada, november(9), 'food');
+    for (let n = 0; n < 5; n += 1) await takeaway(cafe.id, november(10 + n));
     harness.setNow(DECEMBER);
     await sweepAmbassadorPrizes(harness.app.ctx);
     const answer = await ambassadorPrizesForVoice(harness.app.ctx);
@@ -620,8 +680,9 @@ describe('7. the owner', () => {
       }),
     ]);
     expect(answer.firstBusinessBonuses).toEqual([
-      expect.objectContaining({ ambassador: 'Ada Obi', amount: '£10.00' }),
+      expect.objectContaining({ ambassador: 'Ada Obi', amount: '£5.00' }),
     ]);
     expect(answer.rules).toContain('at least £125');
+    expect(answer.rules).toContain('£5 once it has 5 paid orders, and £15 more once it has 20');
   });
 });

@@ -53,6 +53,7 @@ import {
   ambassadorStanding,
   ambassadorSummary,
   approveWithdrawal,
+  assertMayPayAmbassadors,
   becomeAmbassador,
   flagAmbassador,
   HELD_WORDS,
@@ -641,6 +642,7 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
     const body = z
       .object({ by: z.string().trim().min(1, 'Please say who approved it.').max(80) })
       .parse(request.body ?? {});
+    assertMayPayAmbassadors(app.ctx, actor);
     return approveWithdrawal(app.ctx, id, decidedBy(actor, body.by), request.log);
   });
 

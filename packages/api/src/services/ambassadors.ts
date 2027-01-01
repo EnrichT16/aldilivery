@@ -46,9 +46,9 @@
  * of their own made as the Runners' are (routes/payouts.ts), so the details never pass through
  * the service; a Runner who is an Ambassador uses the payout account they already have. The money
  * goes, once the founder has approved it (`ownerApprovesEveryPayment`, ruling 107; the hourly
- * sweep puts up what is ready by itself), by a Stripe transfer to that account, and Stripe pays it into their bank. A withdrawal that
- * would take this calendar month's withdrawals over `reviewAbovePence` (£500), or from somebody
- * staff have flagged, waits for staff to approve it.
+ * sweep puts up what is ready by itself), by a Stripe transfer to that account, and Stripe pays
+ * it into their bank. With that setting off, only a withdrawal that would take this calendar
+ * month's over `reviewAbovePence` (£500), or from somebody staff have flagged, waits for a yes.
  *
  * When an Ambassador's earnings in a calendar month pass `reviewAbovePence` (£500), the owner is
  * told once that month on Ozi's desk, to check before paying. The Ambassador sees their
@@ -96,7 +96,7 @@ import type {
   PartnerShop,
   ReferralKind,
 } from '../domain.js';
-import { BadRequestError, ConflictError, NotFoundError } from '../errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../errors.js';
 import {
   ambassadorMayEarn,
   confirmOwnSignUp,
@@ -1276,7 +1276,20 @@ export async function sweepAmbassadorPayments(
   return putUp;
 }
 
-/** Staff approve a withdrawal that was waiting: it is sent now. */
+/**
+ * Who may say yes to an Ambassador's payment (ruling 107): the founder alone, signed in as
+ * himself, while `ownerApprovesEveryPayment` is on. Staff can still refuse one, which pays nothing.
+ */
+export function assertMayPayAmbassadors(
+  ctx: Pick<AppContext, 'config'>,
+  actor: { readonly isOwner: boolean },
+): void {
+  if (ctx.config.ambassador.ownerApprovesEveryPayment && !actor.isOwner) {
+    throw new ForbiddenError('Only the founder approves payments to Ambassadors.');
+  }
+}
+
+/** A withdrawal that was waiting is approved: it is sent now. */
 export async function approveWithdrawal(
   ctx: PayContext,
   withdrawalId: string,

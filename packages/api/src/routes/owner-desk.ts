@@ -359,6 +359,11 @@ export async function registerOwnerDeskRoutes(app: FastifyInstance): Promise<voi
         );
       }
     }
+    // An Ambassador's payment is sent on the founder's own yes alone (ruling 107).
+    if (matter.subjectId.startsWith('withdrawal:') && choice === 'approve') {
+      const { assertMayPayAmbassadors } = await import('../services/ambassadors.js');
+      assertMayPayAmbassadors(ctx, actor);
+    }
     // On Ozi's call he is named as on the telephone, "Mr. Anthony"; in the panel, by account.
     const outcome = await decideMatter(
       ctx,
