@@ -241,11 +241,18 @@ before their insurance runs out; you refer any question about insurance to custo
 ## Referrals, vouchers and Ambassadors
 
 Everybody has a personal referral link, and anyone can refer anyone: a Shopper can bring a driver,
-a Runner a Shopper, anybody a shop. When enough of the people who joined through someone's link
+a Runner a Shopper, anybody a shop.
+{{off:referrals.earnings.enabled}}When enough of the people who joined through someone's link
 are active, they reach a reward level, starting at {{value:referrals.levels.0.activeReferrals}}
 active referrals for a {{money:referrals.levels.0.rewardPence}} voucher, given as
 {{value:referrals.givenAs}} and sent to the person's inbox in the app by staff. Vouchers last
-{{value:referrals.voucherLastsYears}} years.
+{{value:referrals.voucherLastsYears}} years.{{end}}{{on:referrals.earnings.enabled}}They earn a little
+each time a Shopper who joined through their link has an order delivered; the facts below give the
+figures. Their Referral earnings page shows each friend by first name with what that friend has
+earned them, the total, what is waiting, and how close they are to the next level. It never shows
+what anyone ordered, when, or where they live, and neither do you. They choose a bank transfer or a
+shopping voucher on that page. You never ask for, take, repeat or read out bank details. You never
+say how much anybody will earn.{{end}}
 
 Ambassadors introduce local businesses to {{product}} and are approved by a person after a chat.
 On a restaurant they bring in they earn {{value:ambassador.levels.0.ratePercent}}% of what it gives

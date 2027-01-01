@@ -2380,6 +2380,10 @@
       "replies": [
         "It shows how many people joined through your link, how many are active, and your progress towards a {firstReward} voucher at {firstLevel} active referrals.",
         "People who joined through your link, and how many are active."
+      ],
+      "repliesWhenEarning": [
+        "Your Referral earnings page shows what the people who joined through your link have earned you, and how close you are to the next level.",
+        "What you have earned from your link."
       ]
     },
     {
@@ -2393,6 +2397,10 @@
       "replies": [
         "Your meter shows how many. I can't tell you who: that's private.",
         "The count is on your meter. Names stay private."
+      ],
+      "repliesWhenEarning": [
+        "Your Referral earnings page shows each Shopper who joined by first name, and what they have earned you. Never what they ordered.",
+        "First names and what they earned you. Never their orders."
       ]
     },
     {
@@ -2402,6 +2410,10 @@
       "replies": [
         "Referral rewards are shopping vouchers: a {referralLevels}, when at least {activeShare} of the people you refer are active.",
         "Shopping vouchers for active referrals. Your dashboard shows your progress."
+      ],
+      "repliesWhenEarning": [
+        "You earn {earnLevels}. {earnPaid}",
+        "A little from each friend's order. Your dashboard has the page."
       ]
     },
     {
@@ -3932,7 +3944,9 @@
       "id": "partner-ambassador",
       "topic": "sharing",
       "when": ["can i introduce another business", "ozi ambassador", "earn for introducing shops"],
-      "replies": ["Yes, as an {assistant} Ambassador. Choose it on your dashboard. You earn {ambassadorShare} of what a restaurant gives us on its orders, for {ambassadorMonths} months, and a bonus for each. You cannot introduce your own business."]
+      "replies": [
+        "Yes, as an {assistant} Ambassador. Choose it on your dashboard. You earn {ambassadorShare} of what a restaurant gives us on its orders, for {ambassadorMonths} months, and a bonus for each. You cannot introduce your own business."
+      ]
     },
     {
       "id": "partner-preferred-partner",

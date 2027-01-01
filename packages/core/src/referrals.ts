@@ -28,6 +28,7 @@
  */
 
 import { formatPence } from './money.js';
+import type { ReferralEarningSettings } from './referral-earnings.js';
 
 /**
  * The version of the Ozi Ambassador terms at /ambassador/terms, kept with each agreement.
@@ -71,6 +72,8 @@ export interface ReferralSettings {
   readonly voucherLastsYears: number;
   readonly voucherReminderDays: readonly number[];
   readonly voucherRingSeconds: number;
+  /** Customer referral earnings (ruling 108). While on, they replace the levels above. */
+  readonly earnings: ReferralEarningSettings;
 }
 
 /** "Your £10 Amazon shopping voucher from <product name>": the voucher message's title. */

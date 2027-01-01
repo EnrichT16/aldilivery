@@ -316,7 +316,12 @@ export function referralLink(origin: string, account: Pick<ReferralAccount, 'kin
  */
 export async function recordReferral(
   ctx: ReferralContext,
-  input: { via: string | null | undefined; joined: ReferralAccount },
+  input: {
+    via: string | null | undefined;
+    joined: ReferralAccount;
+    /** They were told what whoever invited them sees and earns (ruling 108). */
+    noticeGiven?: boolean;
+  },
   log?: FastifyBaseLogger,
 ): Promise<Referral | null> {
   try {
@@ -329,6 +334,9 @@ export async function recordReferral(
       joinedId: input.joined.id,
       via: viaFor(referrer),
       createdAt: ctx.now(),
+      ...(input.noticeGiven && ctx.config.referrals.earnings.enabled
+        ? { earningsNoticeAt: ctx.now() }
+        : {}),
     });
   } catch (failure) {
     log?.warn({ err: failure }, 'A referral could not be recorded');
@@ -343,11 +351,12 @@ export async function recordReferralFor(
   joinedKind: ReferralKind,
   joinedId: string,
   log?: FastifyBaseLogger,
+  noticeGiven = false,
 ): Promise<Referral | null> {
   if (!via) return null;
   const joined = await findAccount(ctx, joinedKind, joinedId);
   if (!joined) return null;
-  return recordReferral(ctx, { via, joined }, log);
+  return recordReferral(ctx, { via, joined, noticeGiven }, log);
 }
 
 /* ------------------------------------------------------------------ active */
@@ -521,6 +530,8 @@ export async function checkLevels(
   log?: FastifyBaseLogger,
 ): Promise<ReferralLevelReached[]> {
   const kept: ReferralLevelReached[] = [];
+  // While friends' orders earn (ruling 108) no new voucher level is reached; those reached stay.
+  if (ctx.config.referrals.earnings.enabled) return kept;
   for (const level of levelsReached(counts.active, counts.joined, ctx.config.referrals)) {
     const row = await ctx.repository.referrals.reachLevel({
       referrerKind: account.kind,

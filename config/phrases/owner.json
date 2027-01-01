@@ -231,7 +231,10 @@
       "id": "owner-what-are-our-prices",
       "topic": "prices",
       "when": ["what are our prices", "price list"],
-      "replies": ["Delivery {smallFee}, or {fee} over {smallUpTo}, pay as you go; {memberFee} or {memberLargeFee} for members; restaurants {partnerRestaurantFee} from partners and {restaurantFee} from others; item charges from {itemCharge}; membership {membership}, sir.", "Delivery is {smallFee} or {fee} pay as you go, and from {memberFee} for members. Partner restaurants are {partnerRestaurantFee}, sir."]
+      "replies": [
+        "Delivery {smallFee}, or {fee} over {smallUpTo}, pay as you go; {memberFee} or {memberLargeFee} for members; restaurants {partnerRestaurantFee} from partners and {restaurantFee} from others; item charges from {itemCharge}; membership {membership}, sir.",
+        "Delivery is {smallFee} or {fee} pay as you go, and from {memberFee} for members. Partner restaurants are {partnerRestaurantFee}, sir."
+      ]
     },
     {
       "id": "owner-how-much-do-runners-earn",
@@ -1772,6 +1775,10 @@
       "replies": [
         "There is no hundred target now, sir. Everybody's referral link counts towards a {referralLevels}, with at least {activeShare} active. The Referrals page has them all.",
         "Voucher levels now, sir, on the Referrals page."
+      ],
+      "repliesWhenEarning": [
+        "There is no hundred target now, sir. Everybody with a referral link earns {earnLevels}. The Referrals page has the payments waiting for you.",
+        "Friends' orders earn now, sir, on the Referrals page."
       ]
     },
     {
@@ -3245,7 +3252,10 @@
       "id": "owner-rule-four",
       "topic": "rules",
       "when": ["what is rule four", "why one fee"],
-      "replies": ["Delivery by plan and shop size only, sir, never by time, place or demand. The smallest order is {minimumOrder} for shopping and {restaurantMinimum} for a restaurant.", "The same for all, sir."]
+      "replies": [
+        "Delivery by plan and shop size only, sir, never by time, place or demand. The smallest order is {minimumOrder} for shopping and {restaurantMinimum} for a restaurant.",
+        "The same for all, sir."
+      ]
     },
     {
       "id": "owner-rule-nine",

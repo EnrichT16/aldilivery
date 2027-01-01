@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { isUkMobileNumber } from '../lib/api';
+import { referralNoticeWords } from '@aldilivery/core';
+
+import { storeConfig } from '../config';
+import { isUkMobileNumber, joinedVia } from '../lib/api';
 import { pairsAloud } from '../lib/phone-aloud';
 import { useOzi } from './ozi';
 
@@ -111,6 +114,14 @@ export function partToFix(text: string): Field | null {
   }
   if (/\b(door|doorstep|runner|knock|instructions?)\b/.test(words)) return 'doorstepProtocol';
   return null;
+}
+
+/**
+ * Whether Ozi says what the person who invited them will see and earn (ruling 108): only while
+ * referral earnings are on, and only to somebody who came by a link.
+ */
+export function noticeByVoice(): boolean {
+  return storeConfig.referrals.earnings.enabled && joinedVia() !== null;
 }
 
 export function useVoiceSignUp({
@@ -351,8 +362,9 @@ export function useVoiceSignUp({
 
     cancel.current?.();
     setActive(true);
+    const notice = noticeByVoice() ? ` ${referralNoticeWords(storeConfig.productName)}` : '';
     askName(
-      "Let's set up your account together, by talking. There's no password. If you want to stop at any time, say stop. First, what's your name? A first name is plenty.",
+      `Let's set up your account together, by talking. There's no password. If you want to stop at any time, say stop.${notice} First, what's your name? A first name is plenty.`,
     );
   }, []);
 

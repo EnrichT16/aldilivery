@@ -518,6 +518,92 @@ export function prismaRepository(prisma: PrismaClient): Repository {
       },
     },
 
+    referralEarnings: {
+      async add(input) {
+        const made = await prisma.referralEarning.createMany({
+          data: [input],
+          skipDuplicates: true,
+        });
+        if (made.count === 0) return null;
+        return (await prisma.referralEarning.findUnique({
+          where: { reference: input.reference },
+        })) as any;
+      },
+      async update(id, patch) {
+        return (await prisma.referralEarning.update({ where: { id }, data: patch })) as any;
+      },
+      async listFor(referrerKind, referrerId) {
+        return (await prisma.referralEarning.findMany({
+          where: { referrerKind, referrerId },
+          orderBy: { at: 'asc' },
+        })) as any;
+      },
+      async listForOrder(orderId) {
+        return (await prisma.referralEarning.findMany({ where: { orderId } })) as any;
+      },
+      async list() {
+        return (await prisma.referralEarning.findMany({ orderBy: { at: 'asc' } })) as any;
+      },
+      async createPayment(input) {
+        const made = await prisma.referralPayment.createMany({
+          data: [input],
+          skipDuplicates: true,
+        });
+        if (made.count === 0) return null;
+        return (await prisma.referralPayment.findUnique({
+          where: {
+            referrerKind_referrerId_month: {
+              referrerKind: input.referrerKind,
+              referrerId: input.referrerId,
+              month: input.month,
+            },
+          },
+        })) as any;
+      },
+      async findPayment(id) {
+        return (await prisma.referralPayment.findUnique({ where: { id } })) as any;
+      },
+      async movePayment(id, from, patch) {
+        const moved = await prisma.referralPayment.updateMany({
+          where: { id, status: from },
+          data: patch,
+        });
+        if (moved.count === 0) return null;
+        return (await prisma.referralPayment.findUnique({ where: { id } })) as any;
+      },
+      async listPaymentsFor(referrerKind, referrerId) {
+        return (await prisma.referralPayment.findMany({
+          where: { referrerKind, referrerId },
+          orderBy: { createdAt: 'desc' },
+        })) as any;
+      },
+      async listPayments() {
+        return (await prisma.referralPayment.findMany({ orderBy: { createdAt: 'desc' } })) as any;
+      },
+      async savePayDetails(input) {
+        const { accountKind, accountId, ...rest } = input;
+        return (await prisma.referralPayDetails.upsert({
+          where: { accountKind_accountId: { accountKind, accountId } },
+          create: input,
+          update: rest,
+        })) as any;
+      },
+      async findPayDetails(accountKind, accountId) {
+        return (await prisma.referralPayDetails.findUnique({
+          where: { accountKind_accountId: { accountKind, accountId } },
+        })) as any;
+      },
+      async listPayDetails() {
+        return (await prisma.referralPayDetails.findMany()) as any;
+      },
+      async deletePayDetails(accountKind, accountId) {
+        const gone = await prisma.referralPayDetails.deleteMany({
+          where: { accountKind, accountId },
+        });
+        return gone.count > 0;
+      },
+    },
+
     ambassadors: {
       async agree(input) {
         return (await prisma.ambassadorAgreement.upsert({
@@ -2086,6 +2172,10 @@ export function prismaRepository(prisma: PrismaClient): Repository {
             data: { code: '', link: null, nextReminderAt: null, ringingUntil: null, erasedAt: at },
           }),
           // So do the documents sent with an Ambassador application (30 October 2026).
+          // So do the bank details given for referral earnings (ruling 108).
+          prisma.referralPayDetails.deleteMany({
+            where: { accountKind: 'shopper', accountId: shopperId },
+          }),
           prisma.ambassadorDocument.updateMany({
             where: { accountKind: 'shopper', accountId: shopperId },
             data: { image: null, contentType: null, shareCode: null, erasedAt: at },
@@ -2107,6 +2197,10 @@ export function prismaRepository(prisma: PrismaClient): Repository {
           prisma.referralVoucher.updateMany({
             where: { accountKind: 'runner', accountId: runnerId },
             data: { code: '', link: null, nextReminderAt: null, ringingUntil: null, erasedAt: at },
+          }),
+          // So do the bank details given for referral earnings (ruling 108).
+          prisma.referralPayDetails.deleteMany({
+            where: { accountKind: 'runner', accountId: runnerId },
           }),
           prisma.ambassadorDocument.updateMany({
             where: { accountKind: 'runner', accountId: runnerId },

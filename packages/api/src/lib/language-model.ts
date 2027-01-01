@@ -25,6 +25,7 @@ import { z } from 'zod';
 import {
   deliveryStepsWords,
   formatPence,
+  referralEarningsFacts,
   restaurantFeeWords,
   type AlertKind,
   type AlertWay,
@@ -515,6 +516,9 @@ export function serviceFacts(config: StoreConfig): string {
     `It never brings alcohol, tobacco or vapes, medicines, or anything age restricted.`,
     `Orders are placed on the website${config.contact.telephoneIsPlaceholder ? '' : `, or by telephone on ${config.contact.telephonePlaceholder}`}, for as soon as possible or booked up to ${config.scheduled.maxDaysAhead} days ahead in a time window. Delivery times are never promised: usually the same day, and the order page shows a best guess. Payment is by card, by a payment link texted to the Shopper, or by bank transfer.`,
     `Shops and organisations can join from the website's business page.`,
+    ...(config.referrals.earnings.enabled
+      ? [referralEarningsFacts(config.referrals.earnings, config.store.currencySymbol)]
+      : []),
   ].join('\n');
 }
 
@@ -1166,21 +1170,35 @@ function configAt(config: StoreConfig, path: string): unknown {
  */
 export function fillKnowledge(raw: string, config: StoreConfig): string {
   const money = (pence: number): string => formatPence(pence, config.store.currencySymbol);
-  return raw
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\{\{\s*([a-z]+)(?::([\w.]+))?\s*\}\}/gi, (whole, kind: string, path?: string) => {
-      if (kind === 'product') return config.productName;
-      if (kind === 'assistant') return config.assistantName;
-      if (kind === 'owner') return config.owner.spokenName;
-      const value = path ? configAt(config, path) : undefined;
-      if (kind === 'money' && typeof value === 'number') return money(value);
-      if (kind === 'value' && (typeof value === 'number' || typeof value === 'string')) {
-        return String(value);
-      }
-      throw new Error(`docs/ozi-knowledge.md: ${whole} names nothing in the configuration.`);
-    })
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  return (
+    raw
+      .replace(/<!--[\s\S]*?-->/g, '')
+      // {{on:a.b}} … {{end}} is kept only while that switch in the configuration is true, and
+      // {{off:a.b}} … {{end}} only while it is not (ruling 108).
+      .replace(
+        /\{\{(on|off):([\w.]+)\}\}([\s\S]*?)\{\{end\}\}/g,
+        (whole, when: string, path: string, words: string) => {
+          const value = configAt(config, path);
+          if (typeof value !== 'boolean') {
+            throw new Error(`docs/ozi-knowledge.md: ${whole.slice(0, 60)} is not a switch.`);
+          }
+          return value === (when === 'on') ? words : '';
+        },
+      )
+      .replace(/\{\{\s*([a-z]+)(?::([\w.]+))?\s*\}\}/gi, (whole, kind: string, path?: string) => {
+        if (kind === 'product') return config.productName;
+        if (kind === 'assistant') return config.assistantName;
+        if (kind === 'owner') return config.owner.spokenName;
+        const value = path ? configAt(config, path) : undefined;
+        if (kind === 'money' && typeof value === 'number') return money(value);
+        if (kind === 'value' && (typeof value === 'number' || typeof value === 'string')) {
+          return String(value);
+        }
+        throw new Error(`docs/ozi-knowledge.md: ${whole} names nothing in the configuration.`);
+      })
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  );
 }
 
 /** The guide, filled, for the standing instructions. */

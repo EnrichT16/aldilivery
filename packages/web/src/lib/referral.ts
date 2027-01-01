@@ -15,6 +15,7 @@
  *   /business/join.
  */
 
+import { storeConfig } from '../config';
 import { rememberAmbassador, rememberJoinedVia } from './api';
 
 const KEY = 'ozidelivery.referral';
@@ -49,4 +50,30 @@ export function rememberLinkFrom(params: URLSearchParams): void {
   if (via) rememberJoinedVia(`${via[1]}:${via[2]}`);
   const ambassador = AMBASSADOR.exec(params.get('ambassador') ?? '');
   if (ambassador) rememberAmbassador(`${ambassador[1]}:${ambassador[2]}`);
+}
+
+/**
+ * A message with somebody's own referral link, said to be an advert while they earn from it
+ * (ruling 108).
+ */
+export function asAd(text: string): string {
+  return storeConfig.referrals.earnings.enabled ? `Ad: ${text}` : text;
+}
+
+/** The phone's share sheet, or the link copied where there is none. */
+export async function shareLink(
+  link: string,
+  text: string,
+  onNews: (words: string) => void,
+): Promise<void> {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: storeConfig.productName, text, url: link });
+      return;
+    }
+    await navigator.clipboard.writeText(text.startsWith('Ad:') ? text : link);
+    onNews('Your link is copied. You can paste it into a message.');
+  } catch {
+    // They closed the share sheet: nothing to say.
+  }
 }

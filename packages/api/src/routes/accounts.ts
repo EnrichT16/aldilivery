@@ -77,6 +77,11 @@ const shopperSchema = z.object({
    * their referral when no link was used.
    */
   introducedBy: z.string().trim().max(60).optional(),
+  /**
+   * The sign-up page told them, before this, that whoever invited them sees their first name and
+   * earns from their orders (ruling 108). Nothing is earned from anybody who was not told.
+   */
+  referralNotice: z.literal(true).optional(),
 });
 
 const runnerSchema = z.object({
@@ -180,11 +185,27 @@ export async function registerAccountRoutes(app: FastifyInstance): Promise<void>
     if (input.joinedVia) {
       await repository.shoppers.update(shopper.id, { joinedVia: input.joinedVia });
       // Whoever's link it was, of any kind, is recorded as referring them (30 October 2026).
-      await recordReferralFor(app.ctx, input.joinedVia, 'shopper', shopper.id, request.log);
+      await recordReferralFor(
+        app.ctx,
+        input.joinedVia,
+        'shopper',
+        shopper.id,
+        request.log,
+        input.referralNotice,
+      );
     } else if (input.introducedBy) {
       // No link used: the code they typed, if it is somebody's (30 October 2026). Never their own.
       const typed = await viaFromCode(app.ctx, input.introducedBy);
-      if (typed) await recordReferralFor(app.ctx, typed, 'shopper', shopper.id, request.log);
+      if (typed) {
+        await recordReferralFor(
+          app.ctx,
+          typed,
+          'shopper',
+          shopper.id,
+          request.log,
+          input.referralNotice,
+        );
+      }
     }
     // Every area is open (Anthony, 30 October 2026): signing up says nothing about Runners in
     // their area. Any warning comes only as they place an order.

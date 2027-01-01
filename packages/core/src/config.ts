@@ -63,6 +63,7 @@ import type {
   ReferralSettings,
   RestaurantBonus,
 } from './referrals.js';
+import type { ReferralEarningSettings } from './referral-earnings.js';
 import {
   AMBASSADOR_PROTECTION_DEFAULTS,
   type AmbassadorProtectionSettings,
@@ -1245,6 +1246,76 @@ function parseReferrals(raw: Unknown): ReferralSettings {
       'referrals.voucherRingSeconds',
       10,
     ),
+    earnings: parseReferralEarnings(
+      raw['earnings'] === undefined ? {} : object(raw['earnings'], 'referrals.earnings'),
+    ),
+  };
+}
+
+/**
+ * Customer referral earnings (Anthony, 1 January 2027, ruling 108): off unless switched on; 10p an
+ * order for 6 months, then 15p for 12 once 10 friends have had an order, unless set.
+ */
+function parseReferralEarnings(raw: Unknown): ReferralEarningSettings {
+  const enabled = raw['enabled'] ?? false;
+  if (typeof enabled !== 'boolean') {
+    throw new StoreConfigError('referrals.earnings.enabled must be true or false.');
+  }
+  const given = raw['levels'] ?? [
+    { fromFriends: 0, pencePerOrder: 10, months: 6 },
+    { fromFriends: 10, pencePerOrder: 15, months: 12 },
+  ];
+  if (!Array.isArray(given) || given.length === 0) {
+    throw new StoreConfigError('referrals.earnings.levels must be a list of levels.');
+  }
+  const levels = given.map((entry: unknown, index: number) => {
+    const where = `referrals.earnings.levels[${index}]`;
+    const level = object(entry, where);
+    return {
+      fromFriends: wholeNumber(level['fromFriends'], `${where}.fromFriends`, 0),
+      pencePerOrder: wholeNumber(level['pencePerOrder'], `${where}.pencePerOrder`, 1),
+      months: wholeNumber(level['months'], `${where}.months`, 1),
+    };
+  });
+  levels.forEach((level, index) => {
+    const before = levels[index - 1];
+    if (!before) {
+      if (level.fromFriends !== 0) {
+        throw new StoreConfigError('referrals.earnings.levels must start from 0 friends.');
+      }
+      return;
+    }
+    if (
+      level.fromFriends <= before.fromFriends ||
+      level.pencePerOrder < before.pencePerOrder ||
+      level.months < before.months
+    ) {
+      throw new StoreConfigError(
+        'referrals.earnings.levels must rise: more friends never earns less, or for less time.',
+      );
+    }
+  });
+  const payoutMinimumPence = wholeNumber(
+    raw['payoutMinimumPence'] ?? 1000,
+    'referrals.earnings.payoutMinimumPence',
+    1,
+  );
+  const bankFeeMaximumPence = wholeNumber(
+    raw['bankFeeMaximumPence'] ?? 20,
+    'referrals.earnings.bankFeeMaximumPence',
+    0,
+  );
+  if (bankFeeMaximumPence >= payoutMinimumPence) {
+    throw new StoreConfigError(
+      'referrals.earnings.bankFeeMaximumPence must be less than the smallest payment.',
+    );
+  }
+  return {
+    enabled,
+    levels,
+    holdDays: wholeNumber(raw['holdDays'] ?? 30, 'referrals.earnings.holdDays', 0),
+    payoutMinimumPence,
+    bankFeeMaximumPence,
   };
 }
 

@@ -290,6 +290,80 @@ export interface Referral {
   /** The link as followed, kind:code. */
   via: string;
   createdAt: Date;
+  /**
+   * When the new account was told, before it was opened, that whoever invited them sees their
+   * first name and earns from their orders (ruling 108). Null for everybody who joined before, or
+   * was not told: they are counted, never named, and nothing is earned from them.
+   */
+  earningsNoticeAt?: Date | null;
+}
+
+/**
+ * One line of somebody's customer referral earnings (Anthony, 1 January 2027, ruling 108): what a
+ * friend's delivered order earned them, or what a later refund took back. Separate from the
+ * Ambassadors' lines. Payments are in `ReferralPayment`.
+ */
+export interface ReferralEarning {
+  id: string;
+  referrerKind: ReferralKind;
+  referrerId: string;
+  /** The Shopper whose order it was. */
+  friendId: string;
+  kind: 'earning' | 'deduction';
+  /** The whole order: never a split part. */
+  orderId: string;
+  /** Always positive; a deduction is taken away. */
+  amountPence: number;
+  /** What the order earned before any refund: every refund is worked out from this. */
+  fullPence: number;
+  /** When a pending earning can be paid. Null for a deduction, which counts at once. */
+  availableAt: Date | null;
+  /** When the Shopper's bank took the money back: worth nothing from then. */
+  disputedAt: Date | null;
+  /** earning:<order>, deduction:<earning>: each once only. */
+  reference: string;
+  at: Date;
+}
+
+export type ReferralPayMethod = 'bank' | 'voucher';
+export type ReferralPaymentStatus = 'waiting_approval' | 'approved' | 'paid' | 'refused';
+
+/** One person's referral earnings for one month: put up, approved by the founder, then paid. */
+export interface ReferralPayment {
+  id: string;
+  referrerKind: ReferralKind;
+  referrerId: string;
+  /** The month it is paid in, "2027-02": one payment a person a month. */
+  month: string;
+  /** Before the fee: what is taken off their available earnings. */
+  amountPence: number;
+  /** What the bank transfer cost, taken from the payment. 0 until it is paid. */
+  feePence: number;
+  method: ReferralPayMethod;
+  status: ReferralPaymentStatus;
+  createdAt: Date;
+  decidedAt: Date | null;
+  decidedBy: string | null;
+  paidAt: Date | null;
+  paidBy: string | null;
+}
+
+/**
+ * How somebody wants their referral earnings paid (ruling 108), one an account. The bank details
+ * are sealed (lib/seal.ts); only the masked ending is readable. Deleted with the account.
+ */
+export interface ReferralPayDetails {
+  id: string;
+  accountKind: ReferralKind;
+  accountId: string;
+  method: ReferralPayMethod;
+  /** Name, sort code and account number, sealed. Null for a voucher. */
+  sealed: string | null;
+  /** "ending 678". Null for a voucher. */
+  masked: string | null;
+  termsVersion: string;
+  termsAgreedAt: Date;
+  updatedAt: Date;
 }
 
 /** A referral reward level somebody reached, kept once reached. */
@@ -1901,6 +1975,8 @@ export type OwnerMatterKind =
   | 'allocation_returned'
   /** Somebody reached a referral reward level (Anthony, 30 October 2026): to hear, once. */
   | 'referral_level'
+  /** The month's customer referral payments are ready (ruling 108): his yes, or not. */
+  | 'referral_payments'
   /** An Ambassador's month is over the review figure: to check before paying, once a month. */
   | 'ambassador_review'
   /** An Ambassador applicant's document the automatic check could not approve: to decide. */

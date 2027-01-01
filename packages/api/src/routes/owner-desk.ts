@@ -364,6 +364,11 @@ export async function registerOwnerDeskRoutes(app: FastifyInstance): Promise<voi
       const { assertMayPayAmbassadors } = await import('../services/ambassadors.js');
       assertMayPayAmbassadors(ctx, actor);
     }
+    // So is a month of referral earnings (ruling 108).
+    if (matter.kind === 'referral_payments' && choice !== 'later') {
+      const { assertFounderPays } = await import('../services/referral-earnings.js');
+      assertFounderPays(actor);
+    }
     // On Ozi's call he is named as on the telephone, "Mr. Anthony"; in the panel, by account.
     const outcome = await decideMatter(
       ctx,

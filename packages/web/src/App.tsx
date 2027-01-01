@@ -42,6 +42,7 @@ import { OrganisationTerms } from './pages/OrganisationTerms';
 import { PartnerDashboard } from './pages/PartnerDashboard';
 import { PartnerJoin } from './pages/PartnerJoin';
 import { PartnerTerms } from './pages/PartnerTerms';
+import { ReferralEarnings } from './pages/ReferralEarnings';
 import { ReportProblem } from './pages/ReportProblem';
 import { Plus } from './pages/Plus';
 import { Cookies } from './pages/Cookies';
@@ -220,6 +221,8 @@ export function App(): JSX.Element {
                 <Route path="/organisation" element={<OrganisationDashboard />} />
                 <Route path="/partner/terms" element={<PartnerTerms />} />
                 <Route path="/organisation/terms" element={<OrganisationTerms />} />
+                {/* What friends' orders have earned (ruling 108). */}
+                <Route path="/referrals" element={<ReferralEarnings />} />
                 <Route path="/ambassador/terms" element={<AmbassadorTerms />} />
                 {/* Ozi Ambassadors (Anthony, 30 October 2026): finding out, applying, the
                     dashboard and the Toolkit, and checking an agreement sheet's reference. */}

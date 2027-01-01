@@ -40,6 +40,8 @@ import {
   type StaffTwoStep,
 } from '../lib/api';
 import { AllocateJobs } from '../components/AllocateJobs';
+import { storeConfig } from '../config';
+import { ReferralPayments } from '../components/ReferralPayments';
 import { VoucherForLevel } from '../components/StaffVoucher';
 import { PersonTools } from '../components/Unlock';
 import { money } from '../lib/money';
@@ -759,7 +761,13 @@ export function Referrals({
       <h2 id="referrals-heading" className="text-lead font-bold">
         Referrals
       </h2>
-      {data && (
+      {data && storeConfig.referrals.earnings.enabled && (
+        <p className="m-0 extra">
+          People earn from their friends&rsquo; orders now, and no new voucher level is reached.
+          They see a friend&rsquo;s first name and what that friend has earned them, never an order.
+        </p>
+      )}
+      {data && !storeConfig.referrals.earnings.enabled && (
         <p className="m-0 extra">
           Reward levels:{' '}
           {data.levels
@@ -787,6 +795,8 @@ export function Referrals({
       </form>
       <Failure text={list.problem} />
       <Failure text={problem} />
+
+      <ReferralPayments staffKey={staffKey} onNews={onNews} />
 
       <section aria-labelledby="referrers-heading" className="space-y-3">
         <h3 id="referrers-heading" className="text-lead font-bold m-0">

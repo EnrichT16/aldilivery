@@ -92,6 +92,9 @@ import type {
   InboxAccountKind,
   InboxMessage,
   InboxThread,
+  ReferralEarning,
+  ReferralPayDetails,
+  ReferralPayment,
   ReferralVoucher,
   StaffCall,
   StaffCode,
@@ -435,6 +438,58 @@ export interface Repository {
     ): Promise<ReferralVoucher>;
     /** The account is erased: every code and link of theirs goes, and no more reminders. */
     eraseFor(accountKind: ReferralKind, accountId: string, at: Date): Promise<number>;
+  };
+
+  /**
+   * Customer referral earnings (Anthony, 1 January 2027, ruling 108): what friends' orders
+   * earned, the monthly payments, and how each person wants to be paid. The pay details go with
+   * the account (`retention.eraseShopper`, `eraseRunner`, and the hourly sweep for a business).
+   */
+  referralEarnings: {
+    /** Adds it; one with the same reference already there gives null, and nothing is added. */
+    add(input: Omit<ReferralEarning, 'id' | 'disputedAt'>): Promise<ReferralEarning | null>;
+    update(
+      id: string,
+      patch: Partial<Pick<ReferralEarning, 'amountPence' | 'disputedAt'>>,
+    ): Promise<ReferralEarning>;
+    /** Oldest first. */
+    listFor(referrerKind: ReferralKind, referrerId: string): Promise<ReferralEarning[]>;
+    listForOrder(orderId: string): Promise<ReferralEarning[]>;
+    list(): Promise<ReferralEarning[]>;
+    /** Puts it up, unless they already have one this month: then null. */
+    createPayment(
+      input: Pick<
+        ReferralPayment,
+        'referrerKind' | 'referrerId' | 'month' | 'amountPence' | 'method' | 'createdAt'
+      >,
+    ): Promise<ReferralPayment | null>;
+    findPayment(id: string): Promise<ReferralPayment | null>;
+    /**
+     * Changes it only while it still stands at `from`, so two people deciding at once can only
+     * ever decide it once. Null when it has moved on.
+     */
+    movePayment(
+      id: string,
+      from: ReferralPayment['status'],
+      patch: Partial<
+        Pick<
+          ReferralPayment,
+          'status' | 'method' | 'feePence' | 'decidedAt' | 'decidedBy' | 'paidAt' | 'paidBy'
+        >
+      >,
+    ): Promise<ReferralPayment | null>;
+    /** Newest first. */
+    listPaymentsFor(referrerKind: ReferralKind, referrerId: string): Promise<ReferralPayment[]>;
+    /** Newest first. */
+    listPayments(): Promise<ReferralPayment[]>;
+    savePayDetails(input: Omit<ReferralPayDetails, 'id'>): Promise<ReferralPayDetails>;
+    findPayDetails(
+      accountKind: ReferralKind,
+      accountId: string,
+    ): Promise<ReferralPayDetails | null>;
+    listPayDetails(): Promise<ReferralPayDetails[]>;
+    /** Gives whether there were any. */
+    deletePayDetails(accountKind: ReferralKind, accountId: string): Promise<boolean>;
   };
 
   /**

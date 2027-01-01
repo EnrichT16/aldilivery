@@ -1,3 +1,4 @@
+import { referralNoticeWords } from '@aldilivery/core';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -15,6 +16,7 @@ import { Field } from '../components/FormFields';
 import { useOzi } from '../state/ozi';
 import { useSession } from '../state/session';
 import {
+  noticeByVoice,
   useVoiceSignUp,
   yesOrNo,
   type NumberConfirmation,
@@ -118,7 +120,9 @@ export function SignUp(): JSX.Element {
   const create = useCallback(
     async (details: SpokenDetails) => {
       try {
-        const result = await registerShopper(withProof(details));
+        const result = await registerShopper(
+          withProof(noticeByVoice() ? { ...details, referralNotice: true } : details),
+        );
         signedUp(result.token, result.shopper);
         if (next) {
           navigate(next);
@@ -228,6 +232,7 @@ export function SignUp(): JSX.Element {
       deliveryAddress,
       doorstepProtocol,
       ...(introducedBy ? { introducedBy } : {}),
+      ...(storeConfig.referrals.earnings.enabled ? { referralNotice: true as const } : {}),
     };
     if (codes?.confirmAtSignUp && proof.current?.phone !== phone) {
       setSaving(true);
@@ -429,6 +434,10 @@ export function SignUp(): JSX.Element {
           hint="If a friend, a Runner or an Ozi Ambassador told you about us, type the code from their link. You can leave this empty."
           autoComplete="off"
         />
+        {/* Told before they sign up (ruling 108): nothing is earned from anybody who was not. */}
+        {storeConfig.referrals.earnings.enabled && (
+          <p className="m-0">{referralNoticeWords(storeConfig.productName)}</p>
+        )}
 
         <button
           type="submit"

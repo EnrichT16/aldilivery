@@ -61,6 +61,8 @@ other eight stand as they were.
 
 **Ten.** Ozi Delivery never stores card numbers and never holds Runner money.
 
+*Noted 1 January 2027 (ruling 108): unchanged. Customer referral earnings (`referrals.earnings`, switched off) keep the bank details of somebody who asks to be paid by transfer: never a card number, encrypted with a key that is not in the repository or the database, opened only by the founder as he pays, and deleted with the account. The earnings are what the business owes, not money it holds for anybody (docs/changes/customer-referral-earnings.md).*
+
 ---
 
 ## Where each rule is enforced

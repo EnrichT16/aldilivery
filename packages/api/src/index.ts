@@ -35,6 +35,7 @@ import { sweepAmbassadorRetention } from './services/ambassador-applications.js'
 import { sweepAmbassadorFollowUps } from './services/ambassador-protection.js';
 import { sweepAmbassadorPrizes } from './services/ambassador-prizes.js';
 import { sweepAmbassadorPayments } from './services/ambassadors.js';
+import { sweepReferralPayments } from './services/referral-earnings.js';
 import { sweepVoucherReminders } from './services/vouchers.js';
 import { sweepScheduled } from './services/scheduled.js';
 import { sweepPayouts } from './services/pay-runner.js';
@@ -609,6 +610,14 @@ async function main(): Promise<void> {
       })
       .catch((failure: unknown) => {
         app.log.error({ err: failure }, 'The Ambassador payment sweep failed');
+      });
+    // Ruling 108: once a month, referral earnings of £10 or more are put up for the founder's yes.
+    sweepReferralPayments(app.ctx, app.log)
+      .then((putUp) => {
+        if (putUp > 0) app.log.info({ putUp }, 'Referral payments waiting for approval');
+      })
+      .catch((failure: unknown) => {
+        app.log.error({ err: failure }, 'The referral payment sweep failed');
       });
     sweepAmbassadorPrizes(app.ctx, app.log)
       .then((report) => {

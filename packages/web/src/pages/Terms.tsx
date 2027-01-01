@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { CompanyDetails, DetailsToFollowNotice, companyFacts } from '../components/CompanyDetails';
 import { storeConfig } from '../config';
+import { ReferralEarningsTerms } from './ReferralEarnings';
 import { money, planAllowanceWords, planDeliveryWords } from '../lib/money';
 
 /**
@@ -326,6 +327,8 @@ export function Terms(): JSX.Element {
           reading these terms to you, ringing you instead of texting, or giving you more time.
         </p>
       </section>
+
+      <ReferralEarningsTerms />
 
       <section aria-labelledby="account" className="space-y-3">
         <h2 id="account" className="text-lead font-bold">
