@@ -4029,9 +4029,9 @@ export interface MyReferrals {
     bankReady: boolean;
     withdrawals: Array<{ id: string; requestedAt: string; words: string }>;
     /**
-     * Top Ambassador of the month and the first-business bonus (ruling 91): their own standing
+     * Top Ambassador of the month and the restaurant bonus (ruling 91): their own standing
      * this month, whether the bar is met so far, last month's winner by first name, and their
-     * first-business bonus. Missing from an older server; null before they have applied.
+     * restaurant bonus. Missing from an older server; null before they have applied.
      */
     prize?: AmbassadorPrizePanel | null;
     /**

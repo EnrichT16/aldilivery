@@ -20,7 +20,7 @@ import { ambassadorEarningWords } from '../lib/partnership';
  * Changed the same day for the founder's rulings: a quarter of the rate on another branch, and
  * earnings held for the refund window, following refunds, and withdrawn to a bank through Stripe.
  * Changed on 2 November 2026 (ruling 91): the Top Ambassador of the month prize, its bar, the
- * two-business minimum and its dates, and the one-off first-business bonus; the version is bumped
+ * two-business minimum and its dates, and the bonuses for each restaurant; the version is bumped
  * so every Ambassador agrees again.
  */
 export function AmbassadorTerms(): JSX.Element {

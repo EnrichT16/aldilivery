@@ -338,7 +338,7 @@ function Overview({
           </h2>
           {/*
            * Ruling 91: their own standing, met or not met, last month's winner by first name,
-           * and their first-business bonus. Never anybody else's count, never a company figure.
+           * and their restaurant bonuses. Never anybody else's count, never a company figure.
            */}
           <p className="m-0">{ambassador.prize.standingWords}</p>
           {ambassador.prize.barWords !== '' && <p className="m-0">{ambassador.prize.barWords}</p>}

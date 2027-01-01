@@ -203,7 +203,7 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
           requestedAt: row.requestedAt,
           words: withdrawalWords(row, symbol),
         })),
-        // Top Ambassador of the month and the first-business bonus (ruling 91): their own
+        // Top Ambassador of the month and the restaurant bonus (ruling 91): their own
         // standing, met or not met, last month's winner by first name; never anybody else's count.
         prize: agreement ? await prizePanel(app.ctx, kind, id) : null,
         // Their rate (ruling 94): the standard one, or the individual one the owner granted.
@@ -551,7 +551,7 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
 
   /**
    * "Prizes and bonuses" (ruling 91), for the owner alone: every month's Top Ambassador decision
-   * with the winner, whether the bar was met and the net, and every first-business bonus credited.
+   * with the winner, whether the bar was met and the net, and every restaurant bonus credited.
    * The net is a company figure, so it is behind the owner's own money area.
    */
   app.get('/staff/ambassadors/prizes', async (request) => {

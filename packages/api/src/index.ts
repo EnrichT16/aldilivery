@@ -593,7 +593,7 @@ async function main(): Promise<void> {
   // once on Ozi's desk (Anthony, 30 October 2026). A level is also checked the moment a delivery
   // makes somebody active, so the hour this lands in does not matter.
   // On the same hour (ruling 91): the Top Ambassador of the month, decided once for each month
-  // that is over, and the first-business bonus credited when it is due. Idempotent.
+  // that is over, and the restaurant bonuses credited when they are due. Idempotent.
   const referralSweep = setInterval(() => {
     sweepReferralLevels(app.ctx, app.log)
       .then((reached) => {

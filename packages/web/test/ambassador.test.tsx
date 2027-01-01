@@ -440,7 +440,7 @@ describe('the Ambassador dashboard', () => {
                   barWords: 'The £25 prize is on this month.',
                   lastMonthWords: 'No prize last month, as not enough orders came in.',
                   firstBusinessWords:
-                    'Your first business has completed 2 of 4 orders. At 4, you earn a £10 one-off bonus.',
+                    'Mama Joy has 2 of 5 paid orders. At 5, you earn £5.',
                 },
               },
             }),
@@ -460,7 +460,7 @@ describe('the Ambassador dashboard', () => {
     ).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        'Your first business has completed 2 of 4 orders. At 4, you earn a £10 one-off bonus.',
+        'Mama Joy has 2 of 5 paid orders. At 5, you earn £5.',
       ),
     ).toBeInTheDocument();
     await noViolations(container);
