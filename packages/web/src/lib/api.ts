@@ -4061,7 +4061,7 @@ export interface AmbassadorPrizePanel {
   barWords: string;
   lastMonthWords: string;
   firstBusinessWords: string;
-  /** Their level, and what the next one gives (ruling 103). Missing from an older server. */
+  /** Their level, and what the next one gives (ruling 107). Missing from an older server. */
   levelWords?: string;
 }
 

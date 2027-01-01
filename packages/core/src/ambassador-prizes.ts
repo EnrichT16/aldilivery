@@ -12,7 +12,7 @@
  * when Ozi's net income that month from every business brought in by Ambassadors reaches
  * `monthlyPrizeBarPence` (£125): `oziNetOnOrderPence` is that income on one order.
  *
- * The restaurant bonuses (ruling 103, 1 January 2027, in place of the £10 first-business bonus):
+ * The restaurant bonuses (ruling 107, 1 January 2027, in place of the £10 first-business bonus):
  * for each restaurant they brought in, £5 once it has 5 paid, non-refunded orders and £15 more
  * once it has 20 (`restaurantBonuses`).
  */
@@ -139,7 +139,7 @@ export interface OrderTake {
  */
 export function oziNetOnOrderPence(take: OrderTake): number {
   // A partner restaurant's fee (£3.99) is less than the Runner's pay: the difference comes out of
-  // the discount it gives (ruling 103), so it counts here and is never hidden.
+  // the discount it gives (ruling 107), so it counts here and is never hidden.
   const income =
     take.feePence -
     take.runnerPaymentPence +

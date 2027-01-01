@@ -73,7 +73,7 @@ interface BasketValue {
   restaurant: { shopId: string; name: string; markedUp?: boolean; partner?: boolean } | null;
   /**
    * What stops the order being sent, in plain words, or null: restaurant dishes mixed with other
-   * shopping or another restaurant's, or a basket below the smallest order, a restaurant's or (ruling 103) of groceries. Shown on
+   * shopping or another restaurant's, or a basket below the smallest order, a restaurant's or (ruling 107) of groceries. Shown on
    * the screen and said by Ozi.
    */
   restaurantProblem: string | null;
@@ -169,7 +169,7 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
       0,
     );
     // An empty basket has no fee to show. A small basket is priced exactly like any other; the
-    // smallest order is said beside it, and only stops it being sent (ruling 103).
+    // smallest order is said beside it, and only stops it being sent (ruling 107).
     if (lines.length === 0) {
       return {
         goodsPence: 0,
@@ -188,7 +188,7 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
       })),
       storeConfig.fees,
     );
-    // A restaurant order (ruling 103): dishes at the prices shown, no item charge, and the flat
+    // A restaurant order (ruling 107): dishes at the prices shown, no item charge, and the flat
     // restaurant fee in place of delivery, with no extra delivery charge. One Runner always.
     if (restaurantId !== null) {
       const feePence = restaurantFeePence(storeConfig.restaurants, restaurantPartner, plan);

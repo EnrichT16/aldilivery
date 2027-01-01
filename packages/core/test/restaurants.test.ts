@@ -1,6 +1,6 @@
 /**
- * Restaurant, café and takeaway pricing (Anthony, 30 October 2026): the flat restaurant fee in
- * place of delivery, the smallest restaurant order, the agreed discount for Ozi and what it does
+ * Restaurant, café and takeaway pricing (Anthony, 30 October 2026, re-priced on 1 January 2027,
+ * ruling 107): the flat restaurant fee in place of delivery, the smallest restaurant order, the agreed discount for Ozi and what it does
  * to the counter price, Ozi's share, and the Preferred Partner level. Grocery pricing is proved
  * unchanged beside it. The figures are read from the real config/store.json and pinned here.
  */
@@ -25,9 +25,7 @@ import {
   priceRestaurantBasket,
   RestaurantBelowMinimumError,
   restaurantDiscountPence,
-  restaurantFeeForRunnerPay,
   restaurantFeePence,
-  restaurantFeeShares,
   restaurantFeeWords,
   restaurantMinimumWords,
   markedUpPricePence,
@@ -42,127 +40,128 @@ const settings = config.restaurants;
 const money = (pence: number): string => formatPence(pence, config.store.currencySymbol);
 
 describe('the restaurant figures in config/store.json', () => {
-  it('are the figures Anthony ruled: £12 fee, £10 smallest order, 20% for Preferred Partner', () => {
+  it('are the figures Anthony ruled: £3.99 from a partner, £6.99 from any other, £12 smallest order', () => {
     expect(settings).toEqual({
-      ozisSharePence: 700,
-      feePence: 1200,
-      largeOrderFeePence: 1400,
-      largeOrderFromPence: 12000,
-      minimumOrderPence: 1000,
+      feePence: 699,
+      partnerFeePence: 399,
+      partnerMemberFeePence: 299,
+      minimumOrderPence: 1200,
       preferredDiscountPercent: 20,
       maximumDiscountPercent: 50,
       maximumMarkupPercent: 100,
     });
   });
 
-  it("splits the fee £5 to the Runner and £7 to Ozi, the fee worked out from Ozi's share", () => {
-    expect(restaurantFeeShares(settings, RUNNER_PAYMENT_PENCE)).toEqual({
-      runnerPence: 500,
-      ozisPence: 700,
-    });
-    // A big order's Runner is paid £7, and Ozi still keeps £7 (Anthony, 30 October 2026).
-    expect(restaurantFeeShares(settings, config.fees.largeOrderRunnerPaymentPence)).toEqual({
-      runnerPence: 700,
-      ozisPence: 700,
-    });
-    expect(restaurantFeeForRunnerPay(settings, 500)).toBe(1200);
-    expect(restaurantFeeForRunnerPay(settings, 700)).toBe(1400);
+  /** The live file, with some of the restaurant figures changed. */
+  const withRestaurants = (changes: Record<string, unknown>) => {
+    const raw = JSON.parse(JSON.stringify(config)) as { restaurants: Record<string, unknown> };
+    raw.restaurants = { ...raw.restaurants, ...changes };
+    return parseStoreConfig(raw);
+  };
+
+  it('always covers the Runner’s five pounds, with the discount where there is one (Rule Two)', () => {
+    // The smallest member order from a partner: £2.99 and 20% of £12, £2.40, is £5.39.
+    expect(
+      settings.partnerMemberFeePence +
+        restaurantDiscountPence(settings.minimumOrderPence, settings.preferredDiscountPercent),
+    ).toBe(539);
+    expect(settings.feePence).toBeGreaterThan(RUNNER_PAYMENT_PENCE);
+    expect(() => withRestaurants({ feePence: 500 })).toThrow(/Rule Two/);
+    expect(() => withRestaurants({ partnerMemberFeePence: 260 })).toThrow(/Rule Two/);
   });
 
-  it("refuses a restaurant fee set on its own: it is always Runner pay plus Ozi's share", () => {
-    const raw = JSON.parse(JSON.stringify(config)) as { restaurants: Record<string, unknown> };
-    raw.restaurants['feePence'] = 1300;
-    expect(() => parseStoreConfig(raw)).toThrow(/not set on its own/);
-  });
-
-  it("moves both fees with Ozi's share, so one figure changes both", () => {
-    const raw = JSON.parse(JSON.stringify(config)) as { restaurants: Record<string, unknown> };
-    raw.restaurants = { ...raw.restaurants, ozisSharePence: 800 };
-    delete raw.restaurants['feePence'];
-    delete raw.restaurants['largeOrderFeePence'];
-    const changed = parseStoreConfig(raw).restaurants;
-    expect(changed.feePence).toBe(1300);
-    expect(changed.largeOrderFeePence).toBe(1500);
+  it('refuses a partner fee dearer than the plain one, and the figure it replaced', () => {
+    expect(() => withRestaurants({ partnerFeePence: 700 })).toThrow(/at most feePence/);
+    expect(() => withRestaurants({ partnerMemberFeePence: 400 })).toThrow(
+      /at most partnerFeePence/,
+    );
+    expect(() => withRestaurants({ ozisSharePence: 700 })).toThrow(/is replaced by/);
   });
 });
 
 describe('pricing a restaurant order', () => {
-  it('charges dishes at shop prices, the item charge on every dish, and £12 in place of delivery', () => {
-    // Two £6.50 dishes: £13 at shop prices, £1 item charge each, £12 restaurant fee.
-    const pricing = priceRestaurantBasket(
-      [{ shopPricePence: 650, quantity: 2 }],
-      'payg',
-      config.fees,
-      settings,
-    );
-    expect(pricing).toEqual({
+  it('charges dishes at the prices shown, no item charge, and £3.99 from a partner', () => {
+    // Two £6.50 dishes: £13, and £3.99.
+    const dishes = [{ shopPricePence: 650, quantity: 2 }];
+    expect(priceRestaurantBasket(dishes, 'payg', config.fees, settings, true)).toEqual({
       goodsPence: 1300,
-      itemChargesPence: 200,
-      feePence: 1200,
+      itemChargesPence: 0,
+      feePence: 399,
       allowanceExtraPence: 0,
-      totalPence: 2700,
+      totalPence: 1699,
       plan: 'payg',
     });
-    // The same on every plan: the restaurant fee replaces the plan's delivery bands.
-    expect(
-      priceRestaurantBasket([{ shopPricePence: 650, quantity: 2 }], 'plus', config.fees, settings)
-        .feePence,
-    ).toBe(1200);
+    // On any monthly plan, £2.99 from a partner.
+    expect(priceRestaurantBasket(dishes, 'membership', config.fees, settings, true).feePence).toBe(
+      299,
+    );
+    expect(priceRestaurantBasket(dishes, 'plus', config.fees, settings, true).feePence).toBe(299);
   });
 
-  it('charges £14 from £120 of dishes, where the Runner is paid £7, and £12 just below', () => {
-    expect(restaurantFeePence(settings, 11999)).toBe(1200);
-    expect(restaurantFeePence(settings, 12000)).toBe(1400);
+  it('charges £6.99 from a restaurant with no partner deal, on every plan', () => {
+    for (const plan of ['payg', 'membership', 'plus'] as const) {
+      expect(restaurantFeePence(settings, false, plan)).toBe(699);
+    }
+    expect(
+      priceRestaurantBasket(
+        [{ shopPricePence: 650, quantity: 2 }],
+        'payg',
+        config.fees,
+        settings,
+        false,
+      ).totalPence,
+    ).toBe(1999);
+  });
+
+  it('keeps the same flat fee on a big order, while the Runner is paid £7 from £120', () => {
     const big = priceRestaurantBasket(
       [{ shopPricePence: 3000, quantity: 4 }],
       'payg',
       config.fees,
       settings,
+      false,
     );
-    expect(big.feePence).toBe(1400);
-    expect(big.feePence - runnerPaymentFor(big.goodsPence, config.fees)).toBe(700);
-    const justBelow = priceRestaurantBasket(
-      [{ shopPricePence: 5999, quantity: 2 }],
-      'plus',
-      config.fees,
-      settings,
-    );
-    expect(justBelow.goodsPence).toBe(11998);
-    expect(justBelow.feePence).toBe(1200);
-    expect(justBelow.feePence - runnerPaymentFor(justBelow.goodsPence, config.fees)).toBe(700);
+    expect(big.feePence).toBe(699);
+    expect(runnerPaymentFor(big.goodsPence, config.fees)).toBe(700);
   });
 
-  it('refuses a basket below £10, and says so plainly', () => {
-    expect(() =>
-      priceRestaurantBasket([{ shopPricePence: 999, quantity: 1 }], 'payg', config.fees, settings),
-    ).toThrow(RestaurantBelowMinimumError);
-    expect(
-      priceRestaurantBasket([{ shopPricePence: 1000, quantity: 1 }], 'payg', config.fees, settings)
-        .goodsPence,
-    ).toBe(1000);
-    expect(restaurantMinimumWords(settings, money)).toBe(
-      'The smallest restaurant order is £10. Please add something more.',
+  it('refuses a basket below £12, and says so plainly', () => {
+    const one = (shopPricePence: number) => [{ shopPricePence, quantity: 1 }];
+    expect(() => priceRestaurantBasket(one(1199), 'payg', config.fees, settings, true)).toThrow(
+      RestaurantBelowMinimumError,
     );
-    expect(restaurantFeeWords(settings, money)).toContain(
-      'flat restaurant fee of £12 in place of delivery (£14 for £120 of dishes or more)',
+    expect(priceRestaurantBasket(one(1200), 'payg', config.fees, settings, true).goodsPence).toBe(
+      1200,
+    );
+    expect(restaurantMinimumWords(settings, money)).toBe(
+      'The smallest restaurant order is £12. Please add something more.',
+    );
+    expect(restaurantFeeWords(settings, money)).toBe(
+      'A restaurant, café or takeaway order costs the dishes at the prices shown, with no item charge, and a flat fee in place of delivery: £3.99 from a partner restaurant (£2.99 on a monthly plan), or £6.99 from any other. The smallest order is £12 of dishes.',
     );
   });
 
   it('refuses a restaurant basket over what one order carries', () => {
     expect(() =>
-      priceRestaurantBasket([{ shopPricePence: 5000, quantity: 4 }], 'payg', config.fees, settings),
+      priceRestaurantBasket(
+        [{ shopPricePence: 5000, quantity: 4 }],
+        'payg',
+        config.fees,
+        settings,
+        true,
+      ),
     ).toThrow(BasketOverMaximumError);
   });
 
-  it('leaves grocery pricing exactly as it was', () => {
-    // £25 of groceries on pay as you go: £10.99 delivery, as ruled on 20 October 2026.
-    expect(deliveryFeePence(2500, 'payg', config.fees)).toBe(1099);
+  it('prices groceries apart, with their item charge and delivery', () => {
+    // £25 of groceries on pay as you go: £6.99 delivery (ruling 107).
+    expect(deliveryFeePence(2500, 'payg', config.fees)).toBe(699);
     expect(priceBasket([{ shopPricePence: 469, quantity: 1 }], 'payg', config.fees)).toEqual({
       goodsPence: 469,
       itemChargesPence: 50,
-      feePence: 1099,
+      feePence: 699,
       allowanceExtraPence: 0,
-      totalPence: 1618,
+      totalPence: 1218,
       plan: 'payg',
     });
   });
@@ -197,20 +196,21 @@ describe('the agreed mark-up (Anthony, 30 October 2026)', () => {
     expect(settings.maximumMarkupPercent).toBe(100);
   });
 
-  it('prices the dish shown with its mark-up, the item charge on that, then the fee', () => {
-    // £10 at 50%: £15 shown, the item charge on £15 is 50p + 2 × 50p = £1.50, fee £12.
+  it('prices the dish shown with its mark-up, then the fee', () => {
+    // £10 at 50%: £15 shown, no item charge, fee £3.99.
     const shown = markedUpPricePence(1000, 50);
     const pricing = priceRestaurantBasket(
       [{ shopPricePence: shown, quantity: 1 }],
       'payg',
       config.fees,
       settings,
+      true,
     );
     expect(pricing).toMatchObject({
       goodsPence: 1500,
-      itemChargesPence: 150,
-      feePence: 1200,
-      totalPence: 2850,
+      itemChargesPence: 0,
+      feePence: 399,
+      totalPence: 1899,
     });
     // The Runner pays the counter price: £10 less 20%, £8. Ozi keeps £5 + £2.
     expect(counterPricePence(1000, 20)).toBe(800);
@@ -248,14 +248,13 @@ describe('Ozi Preferred Partner', () => {
 });
 
 describe('thresholds on what the Runner pays at the till (30 October 2026)', () => {
-  it('gives the large restaurant fee on the counter amount, not the marked-up price', () => {
+  it('pays the large-order Runner pay on the counter amount, not the marked-up price', () => {
     // £37.50 shown, £25 at the counter, four of them: £150 shown, £100 at the counter.
     const marked = [{ shopPricePence: 3750, quantity: 4, counterPricePence: 2500 }];
     expect(carriedGoodsPence(marked)).toBe(10_000);
-    expect(priceRestaurantBasket(marked, 'payg', config.fees, settings).feePence).toBe(1200);
-    // £37.50 shown, £30 at the counter: £120 at the counter, the £14 fee and the £7 Runner pay.
+    expect(runnerPaymentFor(carriedGoodsPence(marked), config.fees)).toBe(500);
+    // £37.50 shown, £30 at the counter: £120 at the counter, and the £7 Runner pay.
     const big = [{ shopPricePence: 3750, quantity: 4, counterPricePence: 3000 }];
-    expect(priceRestaurantBasket(big, 'payg', config.fees, settings).feePence).toBe(1400);
     expect(runnerPaymentFor(carriedGoodsPence(big), config.fees)).toBe(700);
   });
 
@@ -264,8 +263,10 @@ describe('thresholds on what the Runner pays at the till (30 October 2026)', () 
     const line = (quantity: number) => [
       { shopPricePence: 5000, quantity, counterPricePence: 4000 },
     ];
-    expect(priceRestaurantBasket(line(3), 'payg', config.fees, settings).goodsPence).toBe(15_000);
-    expect(() => priceRestaurantBasket(line(4), 'payg', config.fees, settings)).toThrow(
+    expect(priceRestaurantBasket(line(3), 'payg', config.fees, settings, true).goodsPence).toBe(
+      15_000,
+    );
+    expect(() => priceRestaurantBasket(line(4), 'payg', config.fees, settings, true)).toThrow(
       BasketOverMaximumError,
     );
     // Groceries the same: £180 shown, £120 at the till, one order.
@@ -277,7 +278,7 @@ describe('thresholds on what the Runner pays at the till (30 October 2026)', () 
       ).goodsPence,
     ).toBe(18_000);
     expect(() => deliveryFeePence(18_000, 'payg', config.fees)).toThrow(BasketOverMaximumError);
-    expect(deliveryFeePence(18_000, 'payg', config.fees, 12_000)).toBe(1499);
+    expect(deliveryFeePence(18_000, 'payg', config.fees, 12_000)).toBe(999);
     const parts = priceBasketInParts(
       [{ key: 'a', unitPricePence: 6000, quantity: 3, counterPricePence: 4000 }],
       'payg',

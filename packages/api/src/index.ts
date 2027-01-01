@@ -602,7 +602,7 @@ async function main(): Promise<void> {
       .catch((failure: unknown) => {
         app.log.error({ err: failure }, 'The referral level sweep failed');
       });
-    // Ruling 103: what is ready for each Ambassador is put up for the founder's yes by itself.
+    // Ruling 107: what is ready for each Ambassador is put up for the founder's yes by itself.
     sweepAmbassadorPayments(app.ctx, app.log)
       .then((putUp) => {
         if (putUp > 0) app.log.info({ putUp }, 'Ambassador payments waiting for approval');

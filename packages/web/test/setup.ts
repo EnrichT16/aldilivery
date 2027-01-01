@@ -25,7 +25,7 @@ configure({ asyncUtilTimeout: 8_000 });
  */
 beforeEach(() => {
   document.documentElement.lang = 'en-GB';
-  // The smallest grocery order (ruling 103) has its own tests, in minimum-order.test.tsx, which
+  // The smallest grocery order (ruling 107) has its own tests, in minimum-order.test.tsx, which
   // set it back. Every other test may order one pint of milk, as they always have.
   (storeConfig.fees as { minimumOrderPence: number }).minimumOrderPence = 0;
   // Ozi introduces itself on a first launch. Every test but the ones about that introduction

@@ -147,7 +147,7 @@ export interface TestAppOptions {
   /** The open price database (ruling 72). Off unless a test hands in a stand-in. */
   openPrices?: OpenPricesLookup;
   /**
-   * The smallest grocery order as configured (ruling 103). Off unless a test asks: most tests
+   * The smallest grocery order as configured (ruling 107). Off unless a test asks: most tests
    * order one pint of milk, and are about something else. minimum-order.test.ts turns it on.
    */
   minimumOrder?: boolean;

@@ -22,7 +22,7 @@ export function money(pence: number): string {
  * a Shopper sees or hears goes through here.
  */
 export function shownPrice(shopPricePence: number, dish = false): number {
-  // A restaurant's dish has no item charge (ruling 103): the menu price is the whole price.
+  // A restaurant's dish has no item charge (ruling 107): the menu price is the whole price.
   if (dish) return shopPricePence;
   return displayPricePence(shopPricePence, storeConfig.fees);
 }

@@ -177,7 +177,7 @@ export class RestaurantMinimumError extends ApiError {
   }
 }
 
-/** A grocery or shop order below the smallest order (ruling 103). It cannot be sent. */
+/** A grocery or shop order below the smallest order (ruling 107). It cannot be sent. */
 export class MinimumOrderError extends ApiError {
   constructor(message: string, shoppingPence: number, minimumPence: number) {
     super(422, 'order_minimum', message, { shoppingPence, minimumPence });

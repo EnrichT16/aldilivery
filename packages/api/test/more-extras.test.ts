@@ -201,7 +201,7 @@ describe('gift cards', () => {
           addressConfirmed: true,
           channel: 'button',
           statement: 'Send my order and pay.',
-          agreedTotalPence: 250 + 100 + 1099,
+          agreedTotalPence: 250 + 100 + 699,
         },
       },
       mum,
@@ -211,10 +211,10 @@ describe('gift cards', () => {
       /£14\.49\. £14\.49 of gift card money is going straight back to your card\./,
     );
     expect(refunds()).toEqual([
-      expect.objectContaining({ input: expect.objectContaining({ amountPence: 1449 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ amountPence: 1049 }) }),
     ]);
     const after = await harness.repository.shoppers.findById(mum.shopperId);
-    expect(after?.creditPence).toBe(2000 - 1449);
+    expect(after?.creditPence).toBe(2000 - 1049);
   });
 });
 

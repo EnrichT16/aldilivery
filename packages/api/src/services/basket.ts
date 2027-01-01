@@ -365,7 +365,7 @@ export function priceLinesInParts(
   };
 }
 
-/** A restaurant's dish (ruling 103): the price shown is the whole price, with no item charge. */
+/** A restaurant's dish (ruling 107): the price shown is the whole price, with no item charge. */
 function asDish(line: PricedLine): PricedLine {
   return {
     ...line,
@@ -376,7 +376,7 @@ function asDish(line: PricedLine): PricedLine {
 }
 
 /**
- * The smallest grocery or shop order (£20, ruling 103), checked wherever a Shopper sends an order
+ * The smallest grocery or shop order (£20, ruling 107), checked wherever a Shopper sends an order
  * or sets up a regular one. A regular order set up before the rule is never stopped by it.
  */
 export function assertMinimumOrder(

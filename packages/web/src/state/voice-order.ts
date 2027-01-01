@@ -558,7 +558,7 @@ export function useVoiceOrdering(
       );
       // Prices are said with their item charges in (ruling 58), and delivery is the Shopper's
       // own: the same sums the server does.
-      // A restaurant's dishes carry no item charge (ruling 103).
+      // A restaurant's dishes carry no item charge (ruling 107).
       const itemChargesPence = items.some(({ product }) => product.restaurant)
         ? 0
         : itemChargesForLines(
@@ -599,7 +599,7 @@ export function useVoiceOrdering(
         return;
       }
 
-      // The smallest grocery order (ruling 103), said before anything else is asked.
+      // The smallest grocery order (ruling 107), said before anything else is asked.
       if (!restaurant && belowMinimumOrder({ goodsPence, itemChargesPence }, storeConfig.fees)) {
         reset();
         await say(

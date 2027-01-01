@@ -200,7 +200,7 @@ export async function registerPaymentRoutes(app: FastifyInstance): Promise<void>
     );
     const shopOf = await partnerOfItems(app.ctx, order);
     for (const shop of new Set(shopOf.values())) await ensurePublicId(app.ctx, 'partner', shop);
-    // A restaurant order since ruling 103 has no item charges; one from before keeps its own.
+    // A restaurant order since ruling 107 has no item charges; one from before keeps its own.
     const dishesOnly = order.restaurantShopId !== null && order.itemChargesPence === 0;
     const lines = [
       `Receipt for ${shopper?.displayName ?? 'you'}${shopperId ? ` (Shopper ID ${shopperId})` : ''}`,

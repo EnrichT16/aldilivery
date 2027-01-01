@@ -29,7 +29,7 @@ const DAY = '2026-10-31';
 const DAY_WORDS = 'Saturday 31 October';
 /** The morning window starts at 08:00; the order is offered 90 minutes before. */
 const OFFER_AT = new Date('2026-10-31T06:30:00.000Z');
-const TOTAL = 250 + 100 + 1099;
+const TOTAL = 250 + 100 + 699;
 const SHOPPER_PHONE = '+447700900001';
 const OWNER_PHONE = '+447700900999';
 

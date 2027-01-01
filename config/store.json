@@ -515,50 +515,15 @@
   "catalogue": {
     "about": "The Shop Partner catalogue, built the way the professionals build it (Anthony, 5 November 2026, ruling 96). 'categories' is the small taxonomy a partner files each product under, by kind of partner ('grocery' for shops, 'restaurant' for cafés and takeaways, 'service' for services); 'requires' names the details a product in that category must give: 'unit' (a quantity and its unit, so a price per kilo or per litre can be shown, as the Price Marking Order 2004 asks of groceries), 'allergens' (which of the 14 UK allergens it contains, or none), 'bestBefore'. 'allergens' are the fourteen the Food Information Regulations 2014 name. 'units' are the units a product may be sold in. 'photos' are the photo rules: the derivative sizes made (long side, pixels), the WebP quality, the smallest long side accepted at all ('hardFloorLongSide'), the long side below which a photo is accepted with a warning ('minimumLongSide'), the mean brightness (0 to 255) below which it is called too dark and above which too bright, and the sharpness (the variance of a Laplacian) below which it is called blurry. 'descriptionMaxLength' is the most a product's description may be.",
     "categories": [
-      {
-        "id": "fruit-veg",
-        "name": "Fruit and vegetables",
-        "kind": "grocery",
-        "requires": ["unit"]
-      },
+      { "id": "fruit-veg", "name": "Fruit and vegetables", "kind": "grocery", "requires": ["unit"] },
       { "id": "bakery", "name": "Bakery", "kind": "grocery", "requires": ["allergens"] },
-      {
-        "id": "dairy-eggs",
-        "name": "Dairy and eggs",
-        "kind": "grocery",
-        "requires": ["unit", "allergens"]
-      },
-      {
-        "id": "meat-fish",
-        "name": "Meat and fish",
-        "kind": "grocery",
-        "requires": ["unit", "bestBefore"]
-      },
-      {
-        "id": "chilled-frozen",
-        "name": "Chilled and frozen",
-        "kind": "grocery",
-        "requires": ["unit", "allergens"]
-      },
-      {
-        "id": "cupboard",
-        "name": "Cupboard",
-        "kind": "grocery",
-        "requires": ["unit", "allergens"]
-      },
+      { "id": "dairy-eggs", "name": "Dairy and eggs", "kind": "grocery", "requires": ["unit", "allergens"] },
+      { "id": "meat-fish", "name": "Meat and fish", "kind": "grocery", "requires": ["unit", "bestBefore"] },
+      { "id": "chilled-frozen", "name": "Chilled and frozen", "kind": "grocery", "requires": ["unit", "allergens"] },
+      { "id": "cupboard", "name": "Cupboard", "kind": "grocery", "requires": ["unit", "allergens"] },
       { "id": "drinks", "name": "Drinks", "kind": "grocery", "requires": ["unit"] },
-      {
-        "id": "snacks-sweets",
-        "name": "Snacks and sweets",
-        "kind": "grocery",
-        "requires": ["unit", "allergens"]
-      },
-      {
-        "id": "world-foods",
-        "name": "World foods",
-        "kind": "grocery",
-        "requires": ["unit", "allergens"]
-      },
+      { "id": "snacks-sweets", "name": "Snacks and sweets", "kind": "grocery", "requires": ["unit", "allergens"] },
+      { "id": "world-foods", "name": "World foods", "kind": "grocery", "requires": ["unit", "allergens"] },
       { "id": "household", "name": "Household", "kind": "grocery", "requires": [] },
       { "id": "health-beauty", "name": "Health and beauty", "kind": "grocery", "requires": [] },
       { "id": "baby", "name": "Baby", "kind": "grocery", "requires": [] },
@@ -571,19 +536,9 @@
       { "id": "menu-drinks", "name": "Drinks", "kind": "restaurant", "requires": [] },
       { "id": "meal-deals", "name": "Meal deals", "kind": "restaurant", "requires": ["allergens"] },
       { "id": "home-services", "name": "Home and garden", "kind": "service", "requires": [] },
-      {
-        "id": "personal-services",
-        "name": "Hair, beauty and wellbeing",
-        "kind": "service",
-        "requires": []
-      },
+      { "id": "personal-services", "name": "Hair, beauty and wellbeing", "kind": "service", "requires": [] },
       { "id": "care-services", "name": "Care and tuition", "kind": "service", "requires": [] },
-      {
-        "id": "repairs-services",
-        "name": "Repairs and alterations",
-        "kind": "service",
-        "requires": []
-      },
+      { "id": "repairs-services", "name": "Repairs and alterations", "kind": "service", "requires": [] },
       { "id": "other-services", "name": "Other services", "kind": "service", "requires": [] }
     ],
     "allergens": [

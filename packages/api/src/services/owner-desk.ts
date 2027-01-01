@@ -320,7 +320,7 @@ async function stillNeedsOwner(ctx: DeskContext, matter: OwnerMatter): Promise<b
     case 'ambassador_promise':
       return true;
     case 'ambassador_review': {
-      // A payment waiting for his yes (ruling 103), until it is decided; anything else is heard.
+      // A payment waiting for his yes (ruling 107), until it is decided; anything else is heard.
       if (!matter.subjectId.startsWith('withdrawal:')) return true;
       const row = await repository.ambassadors.findWithdrawal(matter.subjectId.slice(11));
       return row?.status === 'waiting_approval';
@@ -610,7 +610,7 @@ async function carryOut(
       return;
     }
     case 'ambassador_review': {
-      // His yes sends an Ambassador's payment to their bank (ruling 103); his no keeps it unpaid.
+      // His yes sends an Ambassador's payment to their bank (ruling 107); his no keeps it unpaid.
       if (!matter.subjectId.startsWith('withdrawal:')) return;
       const id = matter.subjectId.slice(11);
       const { approveWithdrawal, refuseWithdrawal } = await import('./ambassadors.js');

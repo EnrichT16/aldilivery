@@ -102,7 +102,7 @@ export async function registerBasketRoutes(app: FastifyInstance): Promise<void> 
       totalPence: priced.totalPence,
       deliveryPlan: priced.plan,
       ...allowanceFields(priced.restaurant ? null : allowance, priced.allowanceExtraPence),
-      // The smallest grocery order (ruling 103): said while there is time to add something.
+      // The smallest grocery order (ruling 107): said while there is time to add something.
       minimumWords:
         !priced.restaurant && belowMinimumOrder(priced, config.fees)
           ? minimumOrderWords(priced, config.fees, (pence) => formatPence(pence, symbol))

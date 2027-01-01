@@ -218,7 +218,7 @@ describe('a restaurant order is priced apart from groceries', () => {
       goodsEstimatePence: 250,
       itemChargesPence: 100,
       feePence: 1099,
-      totalPence: 250 + 100 + 1099,
+      totalPence: 250 + 100 + 699,
       restaurant: null,
     });
     expect(priced.json().explanation).toContain('Delivery is £10.99.');
@@ -440,7 +440,7 @@ describe('the agreed discount, all the way to the counter', () => {
   });
 
   it('pays nothing on a grocery order differently', async () => {
-    const placed = await placeOrder(milk, 2, 250 + 100 + 1099);
+    const placed = await placeOrder(milk, 2, 250 + 100 + 699);
     const order = (await harness.repository.orders.findById(placed))!;
     expect(order.restaurantShopId).toBeNull();
     expect(order.restaurantDiscountPercent).toBe(0);

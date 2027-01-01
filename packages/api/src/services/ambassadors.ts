@@ -13,7 +13,7 @@
  * What an Ambassador earns, every figure in `ambassador` in config/store.json:
  *
  * - A share of what Ozi keeps on every order from that business (rates changed 1 January 2027,
- *   ruling 103). On a restaurant's, café's or takeaway's order: 5% of the mark-up and of the
+ *   ruling 107). On a restaurant's, café's or takeaway's order: 5% of the mark-up and of the
  *   discount Ozi keeps, for six months from when it was approved; 7%, for twelve, once they have
  *   brought in ten businesses (`levels`, `ambassadorStanding`). Never the restaurant fee. On a
  *   grocery shop partner's: 1% of the item charges on its things, of any mark-up and of any
@@ -45,7 +45,7 @@
  * go to their bank. They set up their bank details on Stripe's own form, through a Stripe account
  * of their own made as the Runners' are (routes/payouts.ts), so the details never pass through
  * the service; a Runner who is an Ambassador uses the payout account they already have. The money
- * goes, once the founder has approved it (`ownerApprovesEveryPayment`, ruling 103; the hourly
+ * goes, once the founder has approved it (`ownerApprovesEveryPayment`, ruling 107; the hourly
  * sweep puts up what is ready by itself), by a Stripe transfer to that account, and Stripe pays it into their bank. A withdrawal that
  * would take this calendar month's withdrawals over `reviewAbovePence` (£500), or from somebody
  * staff have flagged, waits for staff to approve it.
@@ -358,7 +358,7 @@ export async function profitByShop(
       line.counter === null || item.counterPricePence === null
         ? null
         : line.counter + item.counterPricePence * item.quantity;
-    // A restaurant's dishes have carried no item charge since ruling 103; older orders kept theirs.
+    // A restaurant's dishes have carried no item charge since ruling 107; older orders kept theirs.
     if (!order.restaurantShopId || order.itemChargesPence > 0) {
       line.charges += itemChargePence(item.estimatedPricePence, config.fees) * item.quantity;
     }
@@ -447,7 +447,7 @@ export interface AmbassadorStanding {
 }
 
 /**
- * Where an Ambassador stands now (ruling 103): every approved business that confirmed them
+ * Where an Ambassador stands now (ruling 107): every approved business that confirmed them
  * counts, each branch of one business once. Read at the moment a share is made, and the
  * multiplier kept on it, so a later change never touches what was earned. An individual rate the
  * owner set (ruling 94) still holds wherever it is better than the level.
@@ -478,14 +478,14 @@ export async function ambassadorStanding(
     restaurantPercent,
     restaurantMultiplier: individualRateMultiplier(restaurantPercent, settings),
     // On a shop's orders the level changes nothing. An individual rate lifts it in proportion:
-    // one set before ruling 103 was worked out on the old standard, one set since on today's.
+    // one set before ruling 107 was worked out on the old standard, one set since on today's.
     groceryMultiplier:
       individualPercent >= standard ? individualPercent / standard : Math.max(1, individual),
   };
 }
 
 /**
- * For how many months one business earns its Ambassador (ruling 103): their level's, or the 12 of
+ * For how many months one business earns its Ambassador (ruling 107): their level's, or the 12 of
  * the earlier terms for a business approved before they agreed to today's.
  */
 export function shareMonths(
@@ -608,7 +608,7 @@ export async function creditAmbassadorShares(
       const agreement = await ambassadorAgreement(ctx, shop.ambassadorKind, shop.ambassadorId);
       const months = shareMonths(ctx, agreement, shop, standing.level);
       if (!withinAmbassadorMonths(shop.approvedAt, at, { months })) continue;
-      // At their rate now (rulings 94 and 103), kept on the share: a later change never touches it.
+      // At their rate now (rulings 94 and 107), kept on the share: a later change never touches it.
       const shareMultiplier =
         base.kind === 'restaurant' ? standing.restaurantMultiplier : standing.groceryMultiplier;
       const amountPence = await shareWorth(ctx, order, shop, base, false, shareMultiplier);
@@ -837,7 +837,7 @@ export async function ambassadorSummary(
     (shop) => shop.ambassadorKind === kind && shop.ambassadorId === id,
   );
   await settlePlusBonuses(ctx, shops);
-  // The bonuses for each restaurant (ruling 103), credited the moment they are due.
+  // The bonuses for each restaurant (ruling 107), credited the moment they are due.
   await settleRestaurantBonuses(ctx, kind, id);
   await reconcileAmbassador(ctx, kind, id);
   const branches = new Set<string>();
@@ -1198,7 +1198,7 @@ export async function requestWithdrawal(
   if (agreement.flaggedAt) {
     waitingReason = 'A person checks your withdrawals before they are sent.';
   } else if (rates.ownerApprovesEveryPayment) {
-    // Ruling 103: the sums are the app's, and the yes is always the founder's.
+    // Ruling 107: the sums are the app's, and the yes is always the founder's.
     waitingReason = 'The founder approves every payment before it is sent.';
   } else if ((await withdrawnThisMonth(ctx, kind, id)) + amountPence > rates.reviewAbovePence) {
     waitingReason = `Withdrawals over ${rewardWords(rates.reviewAbovePence, symbol)} in a month are checked by a person first.`;
@@ -1244,7 +1244,7 @@ export async function requestWithdrawal(
 }
 
 /**
- * Every hour (ruling 103): whatever is available to an approved Ambassador is put up for payment
+ * Every hour (ruling 107): whatever is available to an approved Ambassador is put up for payment
  * by itself, so they never have to ask, and the founder only says yes. Nobody is put up twice at
  * once, more often than every `automaticPaymentEveryDays`, before their bank details are set up,
  * or while their terms wait to be agreed to. Nothing is ever sent from here without that yes.

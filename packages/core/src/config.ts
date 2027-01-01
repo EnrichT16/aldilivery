@@ -160,7 +160,7 @@ export interface StoreConfig {
     readonly maximumOrderGoodsPence: number;
     /**
      * The smallest grocery or shop order, on the prices the Shopper sees with item charges in:
-     * £20 (ruling 103, Anthony, 1 January 2027). 0 for none.
+     * £20 (ruling 107, Anthony, 1 January 2027). 0 for none.
      */
     readonly minimumOrderPence: number;
     /**
@@ -1281,7 +1281,7 @@ function share(value: unknown, path: string): number {
  * be paid, paid once £10 is available, and a month over £500 checked by the owner first.
  */
 function parseAmbassador(raw: Unknown): AmbassadorSettings {
-  // Replaced by the levels and the restaurant bonuses (ruling 103, 1 January 2027).
+  // Replaced by the levels and the restaurant bonuses (ruling 107, 1 January 2027).
   for (const [old, now] of [
     ['months', 'levels'],
     ['firstBusinessBonusPence', 'restaurantBonuses'],
@@ -1382,7 +1382,7 @@ function parseAmbassador(raw: Unknown): AmbassadorSettings {
 
 /**
  * What an Ambassador earns on restaurants, by how many businesses they have brought in (ruling
- * 127): 5% for six months, then 7% for twelve once ten businesses have joined. The first level
+ * 107): 5% for six months, then 7% for twelve once ten businesses have joined. The first level
  * starts at 0, and every level after it needs more businesses and is never worse.
  */
 function parseAmbassadorLevels(value: unknown): AmbassadorLevel[] {
@@ -1420,7 +1420,7 @@ function parseAmbassadorLevels(value: unknown): AmbassadorLevel[] {
   return levels;
 }
 
-/** The bonuses for each restaurant (ruling 103): £5 after 5 paid orders, £15 more after 20. */
+/** The bonuses for each restaurant (ruling 107): £5 after 5 paid orders, £15 more after 20. */
 function parseRestaurantBonuses(value: unknown): RestaurantBonus[] {
   const path = 'ambassador.restaurantBonuses';
   const bonuses = array(
@@ -1580,7 +1580,7 @@ function parseAmbassadorProtection(raw: Unknown): AmbassadorProtectionSettings {
 }
 
 /**
- * Restaurant pricing (Anthony, 30 October 2026, changed 1 January 2027, ruling 103): a flat fee
+ * Restaurant pricing (Anthony, 30 October 2026, changed 1 January 2027, ruling 107): a flat fee
  * in place of delivery, less from a partner restaurant and less again on a monthly plan; £12 the
  * smallest order; 20% the discount that makes a Preferred Partner. Rule Two: the fee with no deal
  * must cover the Runner's pay on its own, and a partner's lowest fee must cover it together with
@@ -2027,7 +2027,7 @@ export function parseStoreConfig(input: unknown): StoreConfig {
       `fees.maximumOrderGoodsPence (${maximumOrderGoodsPence}p) must be at least fees.maximumProductPence (${maximumProductPence}p), or the dearest product could never be ordered.`,
     );
   }
-  // The smallest grocery or shop order (£20, ruling 103); none when it is not set.
+  // The smallest grocery or shop order (£20, ruling 107); none when it is not set.
   const minimumOrderPence = wholeNumber(
     fees['minimumOrderPence'] ?? 0,
     'fees.minimumOrderPence',

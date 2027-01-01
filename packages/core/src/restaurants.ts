@@ -5,7 +5,7 @@
  *
  * For an order from a food partner (a restaurant, café or takeaway; never a shop or a service):
  *
- * - Changed 1 January 2027 (ruling 103, Anthony, docs/changes/price-model-2027.md): a dish costs
+ * - Changed 1 January 2027 (ruling 107, Anthony, docs/changes/price-model-2027.md): a dish costs
  *   the restaurant's own menu price, with NO item charge on top, and a flat fee in place of
  *   delivery: `partnerFeePence` (£3.99) from a restaurant that gives Ozi the partner discount
  *   (`preferredDiscountPercent`), or `partnerMemberFeePence` (£2.99) on any monthly plan; and
@@ -159,7 +159,7 @@ export type RestaurantFees = Pick<
 >;
 
 /**
- * The restaurant fee (ruling 103): £3.99 from a partner restaurant, £2.99 from one on a monthly
+ * The restaurant fee (ruling 107): £3.99 from a partner restaurant, £2.99 from one on a monthly
  * plan, and £6.99 from a restaurant with no deal. Never the size, the time or the distance.
  */
 export function restaurantFeePence(
@@ -220,7 +220,7 @@ export function preferredRankingWords(assistantName: string): string {
 }
 
 /**
- * Price a restaurant basket (ruling 103): dishes at the prices shown, no item charge, and the
+ * Price a restaurant basket (ruling 107): dishes at the prices shown, no item charge, and the
  * flat fee in place of delivery. Refuses a dish over the most any one product may cost, a basket
  * over the most one order carries, and a basket below the smallest restaurant order.
  */

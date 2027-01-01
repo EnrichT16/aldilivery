@@ -485,7 +485,7 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
     return { added, missing, tooDear, lines, said, estimated };
   }
 
-  /** The price said for one: with its item charge, or a dish's own price (ruling 103). */
+  /** The price said for one: with its item charge, or a dish's own price (ruling 107). */
   async function priceSaid(item: CatalogueItem): Promise<number> {
     return (await restaurantsOf(app.ctx, [item])).of.has(item.id)
       ? item.estimatedPricePence

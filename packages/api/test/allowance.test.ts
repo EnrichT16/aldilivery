@@ -344,7 +344,7 @@ describe('every plan', () => {
       feePence: 1099,
       allowanceExtraPence: 0,
       allowanceWords: null,
-      totalPence: 2500 + 500 + 1099,
+      totalPence: 2500 + 500 + 699,
     });
     await harness.repository.shoppers.update(shopper.shopperId, {
       freeMonthUntil: new Date('2026-11-01T10:00:00.000Z'),

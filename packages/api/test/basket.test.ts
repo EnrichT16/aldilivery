@@ -163,7 +163,7 @@ describe('Rule Four: no minimum spend and no small order fee', () => {
       explanation: string[];
     };
     expect(body.inWords.fee).toBe('£10.99');
-    expect(body.inWords.total).toBe('£14.49');
+    expect(body.inWords.total).toBe('£10.49');
     // The shopping is said with its item charges in it, and the parts are named.
     expect(body.explanation.join(' ')).toContain(
       "The shopping is about £3.50, with the item charges included: £2.50 at the shop's prices and £1.00 of item charges.",

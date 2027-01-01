@@ -52,7 +52,7 @@ async function placeOrder(): Promise<string> {
         addressConfirmed: true,
         channel: 'button',
         statement: 'Send my order and pay.',
-        agreedTotalPence: 250 + 89 + 150 + 1099,
+        agreedTotalPence: 250 + 89 + 150 + 699,
       },
     },
   });

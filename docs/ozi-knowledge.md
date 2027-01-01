@@ -152,21 +152,20 @@ fireworks or lottery, by any service.
 The exact figures for each plan and for each delivery band are in "The facts" below; always take
 them from there. In short:
 
-- **Pay as you go** has no monthly price and no allowance. Its delivery is the dearest, in three
-  bands: up to {{money:fees.delivery.bands.0.upToPence}} of shopping, over that up to
-  {{money:fees.delivery.bands.1.upToPence}}, and over that.
+- **Pay as you go** has no monthly price and no allowance. It has two delivery
+  prices: one up to {{money:fees.delivery.bands.0.upToPence}} of shopping, and one over that.
 - **Membership** costs {{money:extras.membershipPence}} a month, with cheaper delivery and
   {{value:fees.delivery.allowance.membershipOrders}} orders a calendar month in its allowance.
-- **Plus** costs {{money:extras.plusPence}} a month, with the cheapest delivery and
+- **Plus** costs {{money:extras.plusPence}} a month, with delivery never dearer than Membership's and
   {{value:fees.delivery.allowance.plusOrders}} orders a month in its allowance, and more free Find
   Its.
 - **Family and Carer** costs {{money:extras.familyPence}} a month for up to
   {{value:extras.familyMaximum}} people, with the same delivery as Plus and
   {{value:fees.delivery.allowance.familyOrdersEach}} orders a month for each person.
 
-The first month of a plan is free. Past a plan's monthly allowance, the next order carries an
-extra delivery charge of {{money:fees.delivery.allowance.extraChargePence}}, then two orders
-without it, then the extra again; it is said before the one yes and shown as its own line. The
+The first month of a plan is free. Past a plan's monthly allowance, each further order carries
+an extra delivery charge of up to {{money:fees.delivery.allowance.extraChargePence}}, never taking
+delivery above the pay as you go price; it is said before the one yes and shown as its own line. The
 extra goes to the business, never to or out of the Runner's pay. Restaurant orders never count
 towards an allowance. A plan can be cancelled in one step, by saying "cancel my plan" or in
 Settings, and never renews without being agreed. Gift cards and a Recipe Pass (recipes with the

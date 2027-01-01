@@ -5,7 +5,7 @@
  * codebase: floats lose halfpennies, and a lost halfpenny in the wrong direction is a broken
  * promise to a Runner.
  *
- * Prices changed again on 1 January 2027 (ruling 103, Anthony, docs/changes/price-model-2027.md):
+ * Prices changed again on 1 January 2027 (ruling 107, Anthony, docs/changes/price-model-2027.md):
  * delivery is £6.99 up to £60 and £9.99 over, a grocery order is at least £20, and past a
  * plan's allowance delivery is the normal pay-as-you-go price. The figures in the notes below
  * are the ones of their own dates; today's are always the ones in config/store.json.
@@ -24,9 +24,9 @@
  *   £6.99 up to £60 and £8.99 over. The Runner's five pounds comes out of every one of them
  *   (Rule Two). The bands are read here, never written.
  * - A monthly order allowance on every monthly plan (`fees.delivery.allowance`, ruling 73):
- *   Membership 5 orders a calendar month, Plus 8, Family and Carer 5 for each person. The order
- *   after the allowance carries an extra delivery charge (£5.99), then two orders without it,
- *   then the extra again, and so on. Pay as you go has no allowance and never the extra.
+ *   Membership 6 orders a calendar month, Plus 8, Family and Carer 6 for each person. Each order
+ *   after the allowance carries an extra delivery charge (£1.50), never taking delivery above the
+ *   pay-as-you-go price (ruling 107). Pay as you go has no allowance and never the extra.
  * - No single product over £60, and one order carries at most the whole-order goods cap.
  *
  * The Runner's five pounds is a constant in rules.ts, because it is untouched.
@@ -117,7 +117,7 @@ export interface DeliveryFees {
    */
   readonly maximumOrderGoodsPence: number;
   /**
-   * The smallest grocery or shop order (£20, ruling 103), on the prices the Shopper sees, item
+   * The smallest grocery or shop order (£20, ruling 107), on the prices the Shopper sees, item
    * charges included. Checked when an order is sent, never when a basket is only priced.
    */
   readonly minimumOrderPence: number;
@@ -317,7 +317,7 @@ export function deliveryBandFor(
 }
 
 /**
- * The most the extra charge past a plan's allowance may be on this much shopping (ruling 103):
+ * The most the extra charge past a plan's allowance may be on this much shopping (ruling 107):
  * what brings the plan's delivery up to the pay-as-you-go price, and never a penny more.
  */
 export function allowanceCapPence(
@@ -386,7 +386,7 @@ export function deliverySteps(
   return steps;
 }
 
-/** The cheapest and dearest delivery on any plan, for "from £6.99 to £14.99". */
+/** The cheapest and dearest delivery on any plan, for "from £5.49 to £9.99". */
 export function deliveryPriceRange(fees: Pick<DeliveryFees, 'delivery'>): {
   lowestPence: number;
   highestPence: number;
@@ -398,9 +398,9 @@ export function deliveryPriceRange(fees: Pick<DeliveryFees, 'delivery'>): {
 }
 
 /**
- * A plan's delivery prices in one plain phrase, from its steps: "£10.99 for shopping up to
- * £30.00, £12.99 up to £60.00, and £14.99 over £60.00"; on Membership "£7.99 for shopping up to
- * £60.00, and £9.99 over £60.00"; a plan with one price reads "£7.99, whatever the size of the
+ * A plan's delivery prices in one plain phrase, from its steps: "£6.99 for shopping up to
+ * £60.00, and £9.99 over £60.00"; on Membership "£5.49 for shopping up to £60.00, and £9.99 over
+ * £60.00"; a plan with one price reads "£7.99, whatever the size of the
  * shop". `formatMoney` is the caller's, so the currency symbol stays in configuration.
  */
 export function deliveryStepsWords(
@@ -478,8 +478,9 @@ export function orderAllowanceFor(plan: AllowancePlan, allowance: OrderAllowance
  * The extra delivery charge on the Shopper's `orderNumberThisMonth`-th order of the calendar
  * month (1 for the first; the order being placed counts as the next number), on this plan
  * (ruling 73): `extraChargePence` when the order is past the allowance and
- * (n - allowance - 1) is a whole multiple of `extraEvery`; otherwise nothing. On Membership (5)
- * that is the 6th, 9th, 12th, 15th... order; on Plus (8) the 9th, 12th, 15th....
+ * (n - allowance - 1) is a whole multiple of `extraEvery`; otherwise nothing. With `extraEvery` 1
+ * (ruling 107) that is every order past the allowance: on Membership (6) from the 7th, on Plus (8)
+ * from the 9th. With 3, as it was, it is the 1st, 4th and 7th past the allowance.
  *
  * Pure, like the rest of this file: the count of orders is the caller's, from the Shopper's
  * own orders. Rule Four is untouched: this is a fair-use allowance on a monthly plan, not a
@@ -520,8 +521,8 @@ export function ordinalWord(n: number): string {
 
 /**
  * What the Shopper is told before the one yes (Rule One) about the monthly allowance (ruling
- * 73), on the screen and aloud, or null when there is nothing to say: "This is your 6th order
- * this month. Your plan includes 5, so this one has an extra £5.99 delivery charge." On the last
+ * 73), on the screen and aloud, or null when there is nothing to say: "This is your 7th order
+ * this month. Your plan includes 6, so this one has an extra £1.50 delivery charge." On the last
  * order the plan includes, a gentle heads-up; past the allowance without the extra, a plain
  * note that this one has none. Pay as you go has nothing to say.
  */
@@ -530,7 +531,7 @@ export function allowanceWords(
   orderNumberThisMonth: number,
   allowance: OrderAllowance,
   formatMoney: (pence: number) => string,
-  /** The extra this basket really carries, once priced: it may be less (ruling 103). */
+  /** The extra this basket really carries, once priced: it may be less (ruling 107). */
   chargedPence?: number,
 ): string | null {
   const included = orderAllowanceFor(plan, allowance);
@@ -544,7 +545,7 @@ export function allowanceWords(
     return `This is your ${ordinalWord(orderNumberThisMonth)} order this month. ${includes}, so this one has an extra ${formatMoney(extra)} delivery charge.`;
   }
   if (orderNumberThisMonth === included) {
-    return `This is your ${ordinalWord(orderNumberThisMonth)} order this month, the last one your plan includes. After it, some orders this month have an extra ${formatMoney(allowance.extraChargePence)} delivery charge, and you are always told before you say yes.`;
+    return `This is your ${ordinalWord(orderNumberThisMonth)} order this month, the last one your plan includes. After it, orders this month can have an extra delivery charge of up to ${formatMoney(allowance.extraChargePence)}, and you are always told before you say yes.`;
   }
   if (orderNumberThisMonth > included) {
     return `This is your ${ordinalWord(orderNumberThisMonth)} order this month. ${includes}, and this one has no extra delivery charge.`;
@@ -554,8 +555,7 @@ export function allowanceWords(
 
 /**
  * A plan's allowance in one plain phrase, for the plans page, the terms and Ozi: "5 orders a
- * month; after that, an extra £5.99 delivery charge on the next order and every 3rd order after
- * it". Null for pay as you go.
+ * month; after that, an extra delivery charge of up to £1.50 on each order". Null for pay as you go.
  */
 export function allowancePlanWords(
   plan: AllowancePlan,
@@ -565,10 +565,10 @@ export function allowancePlanWords(
   const included = orderAllowanceFor(plan, allowance);
   if (included === null) return null;
   const each = plan === 'family' ? ' for each person' : '';
-  const every =
-    allowance.extraEvery === 1
-      ? 'every order after it'
-      : `every ${ordinalWord(allowance.extraEvery)} order after it`;
+  if (allowance.extraEvery === 1) {
+    return `${included} orders a month${each}; after that, an extra delivery charge of up to ${formatMoney(allowance.extraChargePence)} on each order`;
+  }
+  const every = `every ${ordinalWord(allowance.extraEvery)} order after it`;
   return `${included} orders a month${each}; after that, an extra ${formatMoney(allowance.extraChargePence)} delivery charge on the next order and ${every}`;
 }
 

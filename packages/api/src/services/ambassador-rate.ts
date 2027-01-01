@@ -73,7 +73,7 @@ export interface RateView {
 export function rateView(
   ctx: Pick<AppContext, 'config'>,
   agreement: AmbassadorAgreement,
-  /** What their level gives them (ruling 103), when it is known; the standard rate if not. */
+  /** What their level gives them (ruling 107), when it is known; the standard rate if not. */
   levelPercent?: number,
 ): RateView {
   const settings = ctx.config.ambassador;

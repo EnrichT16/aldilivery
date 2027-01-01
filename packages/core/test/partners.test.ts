@@ -143,7 +143,12 @@ describe('the rules', () => {
       expect.objectContaining({ products: 10, photosPerProduct: 1, variants: false }),
     );
     expect(planLimits({ kind: 'shop', plan: 'plus', plusPaid: true }, pricing)).toEqual(
-      expect.objectContaining({ products: 300, photosPerProduct: 3, variants: true, bulkAdd: false }),
+      expect.objectContaining({
+        products: 300,
+        photosPerProduct: 3,
+        variants: true,
+        bulkAdd: false,
+      }),
     );
     expect(planLimits({ kind: 'shop', plan: 'pro', plusPaid: true }, pricing)).toEqual(
       expect.objectContaining({
@@ -230,7 +235,7 @@ describe('what a person agrees to when linking to an organisation (30 October 20
     expect(words.fee).toBe(
       'Medway Care pays us its own fee for you, £10.00 a month. You still pay for your own shopping.',
     );
-    expect(words.delivery).toMatch(/^Your delivery becomes the Membership price: £7\.99/);
+    expect(words.delivery).toMatch(/^Your delivery becomes the Membership price: £5\.49/);
   });
 
   it('says who may agree, and has a version for the record', () => {

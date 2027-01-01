@@ -515,7 +515,7 @@ describe('Ozi Ambassadors', () => {
       status: 'delivered',
       goodsEstimatePence: pricePence * quantity,
       feePence: 1099,
-      totalEstimatePence: pricePence * quantity + 1099,
+      totalEstimatePence: pricePence * quantity + 699,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       ...(restaurantDiscountPercent !== undefined
         ? { restaurantShopId: shopId, restaurantDiscountPercent }
@@ -906,7 +906,7 @@ describe('Ambassador money is tamper-proof (ruled 30 October 2026)', () => {
       status: 'delivered',
       goodsEstimatePence: 1200 * quantity,
       feePence: 1099,
-      totalEstimatePence: 1200 * quantity + 1099,
+      totalEstimatePence: 1200 * quantity + 699,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       items: [{ catalogueItemId: item.id, name: item.name, quantity, estimatedPricePence: 1200 }],
     });

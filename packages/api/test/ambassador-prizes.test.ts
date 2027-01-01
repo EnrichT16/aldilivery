@@ -150,7 +150,7 @@ async function order(shopId: string, at: Date, pricePence = 6000): Promise<Order
     status: 'delivered',
     goodsEstimatePence: pricePence,
     feePence: 1099,
-    totalEstimatePence: pricePence + 1099,
+    totalEstimatePence: pricePence + 699,
     deliveryAddress: `${people} Canterbury Street, Gillingham ME7 5UH`,
     items: [
       { catalogueItemId: item.id, name: item.name, quantity: 1, estimatedPricePence: pricePence },

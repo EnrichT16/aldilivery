@@ -41,7 +41,7 @@ import { formatPence } from './money.js';
  * Changed on 2 November 2026 (Anthony, ruling 91): the Top Ambassador of the month prize, paid
  * only in a month whose net income from Ambassador-brought businesses reaches the bar, and the
  * one-off first-business bonus.
- * Changed on 1 January 2027 (Anthony, ruling 103): 5% on restaurants for six months, 7% for
+ * Changed on 1 January 2027 (Anthony, ruling 107): 5% on restaurants for six months, 7% for
  * twelve once ten businesses have joined; £5 and £15 for each restaurant in place of the
  * first-business bonus; payments made up by themselves and approved by the founder.
  */
@@ -123,7 +123,7 @@ export interface AmbassadorShares {
   readonly groceryDiscountShare: number;
 }
 
-/** What an Ambassador earns from so many businesses brought in (ruling 103). */
+/** What an Ambassador earns from so many businesses brought in (ruling 107). */
 export interface AmbassadorLevel {
   /** From this many confirmed businesses brought in. */
   readonly fromBusinesses: number;
@@ -140,13 +140,13 @@ export interface RestaurantBonus {
 }
 
 export interface AmbassadorSettings extends AmbassadorShares {
-  /** By how many businesses they have brought in, the first from 0 (ruling 103). */
+  /** By how many businesses they have brought in, the first from 0 (ruling 107). */
   readonly levels: readonly AmbassadorLevel[];
   /** Businesses approved under the terms before 1 January 2027 keep this many months (12). */
   readonly earlierTermsMonths: number;
-  /** For each restaurant: £5 after 5 paid orders, then £15 more after 20 (ruling 103). */
+  /** For each restaurant: £5 after 5 paid orders, then £15 more after 20 (ruling 107). */
   readonly restaurantBonuses: readonly RestaurantBonus[];
-  /** Every payment to an Ambassador waits for the founder's yes (ruling 103). */
+  /** Every payment to an Ambassador waits for the founder's yes (ruling 107). */
   readonly ownerApprovesEveryPayment: boolean;
   /**
    * What is available is put up for payment by itself, at most this often for each Ambassador
@@ -455,13 +455,13 @@ export function ambassadorAvailableAt(
 /**
  * The percentage a multiplier of 1 stands for: the restaurant mark-up share, 2%. Every share
  * keeps its own multiplier on this base, so a share made at 2% in 2026 stays at 2%, and one made
- * at today's 5% is a multiplier of 2.5 (ruling 103). The base itself is never changed.
+ * at today's 5% is a multiplier of 2.5 (ruling 107). The base itself is never changed.
  */
 export function baseRatePercent(settings: Pick<AmbassadorShares, 'restaurantMarkupShare'>) {
   return Math.round(settings.restaurantMarkupShare * 10000) / 100;
 }
 
-/** The standard rate as people say it: the first level's, 5 (ruling 103). */
+/** The standard rate as people say it: the first level's, 5 (ruling 107). */
 export function standardRatePercent(settings: Pick<AmbassadorSettings, 'levels'>): number {
   return ambassadorLevelFor(0, settings).ratePercent;
 }

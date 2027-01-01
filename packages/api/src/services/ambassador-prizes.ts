@@ -16,7 +16,7 @@
  * (`AmbassadorPrize`, one row a month), and the prize is credited to the winner's Ambassador
  * balance as an entry of kind `prize`, under the normal 30-day hold and withdrawal rules.
  *
- * The restaurant bonuses (ruling 103, 1 January 2027, in place of the £10 first-business bonus).
+ * The restaurant bonuses (ruling 107, 1 January 2027, in place of the £10 first-business bonus).
  * For each restaurant, café or takeaway they brought in: £5 once it has 5 paid, non-refunded
  * orders, and £15 more once it has 20 (`restaurantBonuses`). Only orders within its months of
  * shares count, and never one whose share is held as the Ambassador's or the owner's own. Each is
@@ -298,7 +298,7 @@ export interface RestaurantProgress {
   deliveredAt: Date[];
 }
 
-/** Each restaurant an Ambassador brought in, with its paid orders that count (ruling 103). */
+/** Each restaurant an Ambassador brought in, with its paid orders that count (ruling 107). */
 export async function restaurantProgress(
   ctx: Ctx,
   kind: ReferralKind,
