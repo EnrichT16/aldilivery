@@ -27,6 +27,7 @@ import {
   AMBASSADOR_STATUS_WORDS,
   AMBASSADOR_TERMS_VERSION,
   ambassadorApproved,
+  ambassadorLevelWords,
   ambassadorLinkWorks,
   checkLink,
   COUNTER_CARD_WAIT_WORDS,
@@ -49,6 +50,7 @@ import {
   ambassadorBankSetup,
   ambassadorLink,
   ambassadorLog,
+  ambassadorStanding,
   ambassadorSummary,
   approveWithdrawal,
   becomeAmbassador,
@@ -142,6 +144,7 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
     const linkWorks = ambassadorLinkWorks(status);
     const approved = ambassadorApproved(status);
     const application = agreement ? await myApplication(app.ctx, agreement) : null;
+    const standing = await ambassadorStanding(app.ctx, kind, id);
     return {
       referrals,
       ambassador: {
@@ -161,16 +164,18 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
         link: linkWorks ? ambassadorLink(env.primaryOrigin ?? '', account) : null,
         termsPath: '/ambassador/terms',
         // Anthony's final ruling (30 October 2026): what each kind of business earns them.
-        profitShareWords: shareWords(rates.restaurantMarkupShare),
-        branchShareWords: shareWords(rates.restaurantMarkupShare * rates.branchShareFactor),
-        restaurantMarkupShareWords: shareWords(rates.restaurantMarkupShare),
-        restaurantDiscountShareWords: shareWords(rates.restaurantDiscountShare),
+        profitShareWords: `${standing.restaurantPercent}%`,
+        branchShareWords: shareWords((standing.restaurantPercent / 100) * rates.branchShareFactor),
+        restaurantMarkupShareWords: `${standing.restaurantPercent}%`,
+        restaurantDiscountShareWords: `${standing.restaurantPercent}%`,
         groceryItemChargeShareWords: shareWords(rates.groceryItemChargeShare),
         groceryMarkupShareWords: shareWords(rates.groceryMarkupShare),
         groceryDiscountShareWords: shareWords(rates.groceryDiscountShare),
         branchFactorWords: shareWords(rates.branchShareFactor),
         planShareWords: shareWords(rates.planShare),
-        months: rates.months,
+        months: standing.level.months,
+        levelWords: ambassadorLevelWords(standing.businesses, rates),
+        approvesEveryPayment: rates.ownerApprovesEveryPayment,
         holdDays: rates.holdDays,
         payoutMinimumWords: rewardWords(rates.payoutMinimumPence, symbol),
         // Only the name and whether it is approved: never a shop's orders.
@@ -201,8 +206,10 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
         // standing, met or not met, last month's winner by first name; never anybody else's count.
         prize: agreement ? await prizePanel(app.ctx, kind, id) : null,
         // Their rate (ruling 94): the standard one, or the individual one the owner granted.
-        rate: agreement ? rateView(app.ctx, agreement) : null,
-        rateWords: agreement ? yourRateWords(rateView(app.ctx, agreement)) : null,
+        rate: agreement ? rateView(app.ctx, agreement, standing.restaurantPercent) : null,
+        rateWords: agreement
+          ? yourRateWords(rateView(app.ctx, agreement, standing.restaurantPercent))
+          : null,
       },
     };
   });

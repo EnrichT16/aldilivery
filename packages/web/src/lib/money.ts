@@ -21,7 +21,9 @@ export function money(pence: number): string {
  * it (ruling 58). UK pricing law does not let a compulsory charge be added later, so every price
  * a Shopper sees or hears goes through here.
  */
-export function shownPrice(shopPricePence: number): number {
+export function shownPrice(shopPricePence: number, dish = false): number {
+  // A restaurant's dish has no item charge (ruling 103): the menu price is the whole price.
+  if (dish) return shopPricePence;
   return displayPricePence(shopPricePence, storeConfig.fees);
 }
 

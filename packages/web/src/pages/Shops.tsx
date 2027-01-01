@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  preferredRankingWords,
-  unitPrice,
-  unitPriceWords,
-  type UnitKind,
-} from '@aldilivery/core';
+import { preferredRankingWords, unitPrice, unitPriceWords, type UnitKind } from '@aldilivery/core';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { storeConfig } from '../config';
@@ -305,14 +300,14 @@ export function ShopPage(): JSX.Element {
             {service
               ? 'Nothing to pay here'
               : food
-                ? restaurantFeeShortWords()
+                ? restaurantFeeShortWords(page.shop.preferredPartner === true)
                 : deliveryFromWords()}
           </p>
           <p className="m-0 text-paper/90 leading-snug">
             {service
               ? `Not through ${storeConfig.productName}`
               : food
-                ? `In place of delivery, on every plan. Smallest order ${money(storeConfig.restaurants.minimumOrderPence)}`
+                ? `In place of delivery. Smallest order ${money(storeConfig.restaurants.minimumOrderPence)}`
                 : 'Depends on your plan and how much you buy'}
           </p>
         </div>
@@ -483,7 +478,10 @@ export function ShopPage(): JSX.Element {
                           <h3 id={`product-${product.id}`} className="text-lead font-bold m-0">
                             {product.name}
                             {product.featured && (
-                              <span className="ms-2 rounded-full px-2 text-base font-bold" style={{ background: '#FFE9A8', color: '#0B1F3A' }}>
+                              <span
+                                className="ms-2 rounded-full px-2 text-base font-bold"
+                                style={{ background: '#FFE9A8', color: '#0B1F3A' }}
+                              >
                                 Featured
                               </span>
                             )}
@@ -498,13 +496,13 @@ export function ShopPage(): JSX.Element {
                             </p>
                           ) : (
                             <p className="m-0">
-                              About {money(shownPrice(product.pricePence))}
+                              About {money(shownPrice(product.pricePence, food))}
                               {product.unit?.quantityWords && product.unit.quantityWords !== '1'
                                 ? ` for ${product.unit.quantityWords}`
                                 : ''}
                               .{/* The unit price the Price Marking Order asks for (ruling 96). */}
                               {product.unit?.perPence
-                                ? ` ${unitPriceShown(product.unit, product.pricePence)}.`
+                                ? ` ${unitPriceShown(product.unit, product.pricePence, food)}.`
                                 : ''}
                               {product.expiresOn
                                 ? ` Best before ${new Date(product.expiresOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`
@@ -531,7 +529,7 @@ export function ShopPage(): JSX.Element {
                                 {card.variants.map((entry) => (
                                   <option key={entry.id} value={entry.id}>
                                     {entry.variantLabel ?? 'Standard'}, about{' '}
-                                    {money(shownPrice(entry.pricePence))}
+                                    {money(shownPrice(entry.pricePence, food))}
                                   </option>
                                 ))}
                               </select>
@@ -567,7 +565,10 @@ export function ShopPage(): JSX.Element {
                                 <span aria-hidden="true">−</span>
                                 <span className="visually-hidden">One fewer {fullName}</span>
                               </button>
-                              <span className="min-w-[2rem] text-center font-bold" aria-live="polite">
+                              <span
+                                className="min-w-[2rem] text-center font-bold"
+                                aria-live="polite"
+                              >
                                 {count}
                                 <span className="visually-hidden"> in your basket</span>
                               </span>
@@ -578,7 +579,9 @@ export function ShopPage(): JSX.Element {
                               >
                                 <span aria-hidden="true">+</span>
                                 <span className="visually-hidden">
-                                  {count === 0 ? `Add to my basket: ${fullName}` : `One more ${fullName}`}
+                                  {count === 0
+                                    ? `Add to my basket: ${fullName}`
+                                    : `One more ${fullName}`}
                                 </span>
                               </button>
                             </div>
@@ -691,9 +694,13 @@ export function productGroups(
  * The unit price beside the price a Shopper sees (ruling 96): worked from the shown price, item
  * charge included, so the two agree ("£4.80 per kg", "£0.40 each").
  */
-export function unitPriceShown(unit: NonNullable<PublicShopProduct['unit']>, shopPricePence?: number): string {
+export function unitPriceShown(
+  unit: NonNullable<PublicShopProduct['unit']>,
+  shopPricePence?: number,
+  dish = false,
+): string {
   if (shopPricePence !== undefined) {
-    const price = unitPrice(shownPrice(shopPricePence), unit.quantity, unit.unit as UnitKind);
+    const price = unitPrice(shownPrice(shopPricePence, dish), unit.quantity, unit.unit as UnitKind);
     return price ? unitPriceWords(price, money) : '';
   }
   return unit.perPence && unit.per

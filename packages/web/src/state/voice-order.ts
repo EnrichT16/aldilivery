@@ -8,7 +8,10 @@ import {
   checkSchedule,
   dayWords,
   deliveryFeePence,
+  allowanceCapPence,
+  belowMinimumOrder,
   itemChargesForLines,
+  minimumOrderWords,
   overOneRunnerWords,
   parseSpokenSchedule,
   preferredRankingWords,
@@ -555,13 +558,16 @@ export function useVoiceOrdering(
       );
       // Prices are said with their item charges in (ruling 58), and delivery is the Shopper's
       // own: the same sums the server does.
-      const itemChargesPence = itemChargesForLines(
-        items.map(({ product, quantity }) => ({
-          shopPricePence: product.estimatedPricePence,
-          quantity,
-        })),
-        storeConfig.fees,
-      );
+      // A restaurant's dishes carry no item charge (ruling 103).
+      const itemChargesPence = items.some(({ product }) => product.restaurant)
+        ? 0
+        : itemChargesForLines(
+            items.map(({ product, quantity }) => ({
+              shopPricePence: product.estimatedPricePence,
+              quantity,
+            })),
+            storeConfig.fees,
+          );
       const shoppingPence = goodsPence + itemChargesPence;
       const plan = live.current.shopper?.deliveryPlan ?? 'payg';
       const list = items
@@ -593,6 +599,16 @@ export function useVoiceOrdering(
         return;
       }
 
+      // The smallest grocery order (ruling 103), said before anything else is asked.
+      if (!restaurant && belowMinimumOrder({ goodsPence, itemChargesPence }, storeConfig.fees)) {
+        reset();
+        await say(
+          `${notes}${minimumOrderWords({ goodsPence, itemChargesPence }, storeConfig.fees, money)} I've put it in your basket.`,
+        );
+        navigate('/basket');
+        return;
+      }
+
       if (goodsPence > maximumOrderGoodsPence) {
         reset();
         // Ruling 61: told plainly, with both choices. Keeping everything is chosen on the screen,
@@ -606,7 +622,7 @@ export function useVoiceOrdering(
         return;
       }
       const deliveryPence = restaurant
-        ? restaurantFeePence(storeConfig.restaurants, goodsPence)
+        ? restaurantFeePence(storeConfig.restaurants, restaurant.partner === true, plan)
         : deliveryFeePence(goodsPence, plan, storeConfig.fees);
       // The monthly order allowance (ruling 73), counted as the server counts it, and said
       // before the yes. A restaurant order has the restaurant fee instead, and no extra.
@@ -615,10 +631,13 @@ export function useVoiceOrdering(
       const allowance = storeConfig.fees.delivery.allowance;
       const extraPence = restaurant
         ? 0
-        : allowanceExtraPence(allowancePlan, orderNumber, allowance);
+        : Math.min(
+            allowanceExtraPence(allowancePlan, orderNumber, allowance),
+            allowanceCapPence(goodsPence, plan, storeConfig.fees),
+          );
       const allowanceSaid = restaurant
         ? null
-        : allowanceWords(allowancePlan, orderNumber, allowance, money);
+        : allowanceWords(allowancePlan, orderNumber, allowance, money, extraPence);
       const totalPence = shoppingPence + deliveryPence + extraPence;
 
       let cards: Awaited<ReturnType<typeof listPaymentMethods>>['paymentMethods'] = [];
@@ -665,7 +684,7 @@ export function useVoiceOrdering(
         ? `the restaurant fee is ${money(deliveryPence)}, in place of delivery`
         : `delivery is ${money(deliveryPence)}`;
       await say(
-        `${notes}Here is your order: ${list}. Your shopping comes to about ${money(shoppingPence)}, with the item charges included, and ${feeSaid}${allowanceSaid ? `. ${allowanceSaid} So` : ', so'} about ${money(totalPence)} altogether. It will be delivered to your home address: ${home}. Is that right?`,
+        `${notes}Here is your order: ${list}. Your shopping comes to about ${money(shoppingPence)}${restaurant ? '' : ', with the item charges included'}, and ${feeSaid}${allowanceSaid ? `. ${allowanceSaid} So` : ', so'} about ${money(totalPence)} altogether. It will be delivered to your home address: ${home}. Is that right?`,
       );
     },
     [say, reset, putInBasket, navigate, maximumOrderGoodsPence],
@@ -707,7 +726,7 @@ export function useVoiceOrdering(
             note.current = { brain: 'model', outcome: 'added' };
             picked.current.push({ product: suggestion.item, quantity: quantity ?? 1 });
             if (suggestion.outcome === 'added') {
-              notes += `${suggestion.item.name} wasn't in my list yet, so I've added it at about ${money(shownPrice(suggestion.item.estimatedPricePence))}. You pay what the till says. `;
+              notes += `${suggestion.item.name} wasn't in my list yet, so I've added it at about ${money(shownPrice(suggestion.item.estimatedPricePence, Boolean(suggestion.item.restaurant)))}. You pay what the till says. `;
             }
             continue;
           }
@@ -736,7 +755,7 @@ export function useVoiceOrdering(
           const listed = options
             .map(
               (option, index) =>
-                `${['one', 'two', 'three'][index]}, ${option.name}, about ${money(shownPrice(option.estimatedPricePence))}`,
+                `${['one', 'two', 'three'][index]}, ${option.name}, about ${money(shownPrice(option.estimatedPricePence, Boolean(option.restaurant)))}`,
             )
             .join('; ');
           await say(

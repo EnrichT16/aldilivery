@@ -23,7 +23,7 @@ export interface CatalogueItem {
    * The restaurant, café or takeaway a dish is from (Anthony, 30 October 2026), or null for
    * everything else. A basket of one restaurant's dishes is a restaurant order.
    */
-  restaurant?: { shopId: string; name: string; markedUp?: boolean } | null;
+  restaurant?: { shopId: string; name: string; markedUp?: boolean; partner?: boolean } | null;
 }
 
 export interface CatalogueResult {
@@ -4061,6 +4061,8 @@ export interface AmbassadorPrizePanel {
   barWords: string;
   lastMonthWords: string;
   firstBusinessWords: string;
+  /** Their level, and what the next one gives (ruling 103). Missing from an older server. */
+  levelWords?: string;
 }
 
 /** One month's Top Ambassador decision, for the owner (ruling 91). */

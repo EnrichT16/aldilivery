@@ -34,6 +34,7 @@ import { refundUntakenOrders } from './services/order-rescue.js';
 import { sweepAmbassadorRetention } from './services/ambassador-applications.js';
 import { sweepAmbassadorFollowUps } from './services/ambassador-protection.js';
 import { sweepAmbassadorPrizes } from './services/ambassador-prizes.js';
+import { sweepAmbassadorPayments } from './services/ambassadors.js';
 import { sweepVoucherReminders } from './services/vouchers.js';
 import { sweepScheduled } from './services/scheduled.js';
 import { sweepPayouts } from './services/pay-runner.js';
@@ -600,6 +601,14 @@ async function main(): Promise<void> {
       })
       .catch((failure: unknown) => {
         app.log.error({ err: failure }, 'The referral level sweep failed');
+      });
+    // Ruling 103: what is ready for each Ambassador is put up for the founder's yes by itself.
+    sweepAmbassadorPayments(app.ctx, app.log)
+      .then((putUp) => {
+        if (putUp > 0) app.log.info({ putUp }, 'Ambassador payments waiting for approval');
+      })
+      .catch((failure: unknown) => {
+        app.log.error({ err: failure }, 'The Ambassador payment sweep failed');
       });
     sweepAmbassadorPrizes(app.ctx, app.log)
       .then((report) => {

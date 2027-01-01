@@ -41,8 +41,11 @@ import { formatPence } from './money.js';
  * Changed on 2 November 2026 (Anthony, ruling 91): the Top Ambassador of the month prize, paid
  * only in a month whose net income from Ambassador-brought businesses reaches the bar, and the
  * one-off first-business bonus.
+ * Changed on 1 January 2027 (Anthony, ruling 103): 5% on restaurants for six months, 7% for
+ * twelve once ten businesses have joined; £5 and £15 for each restaurant in place of the
+ * first-business bonus; payments made up by themselves and approved by the founder.
  */
-export const AMBASSADOR_TERMS_VERSION = '2026-11-02';
+export const AMBASSADOR_TERMS_VERSION = '2027-01-01';
 
 /** One reward level: so many active referrals, the reward, and what it is called. */
 export interface ReferralLevel {
@@ -120,9 +123,36 @@ export interface AmbassadorShares {
   readonly groceryDiscountShare: number;
 }
 
-export interface AmbassadorSettings extends AmbassadorShares {
-  /** For this many months from when the business was approved. */
+/** What an Ambassador earns from so many businesses brought in (ruling 103). */
+export interface AmbassadorLevel {
+  /** From this many confirmed businesses brought in. */
+  readonly fromBusinesses: number;
+  /** The percentage of what a restaurant gives Ozi: 5, then 7. */
+  readonly ratePercent: number;
+  /** For this many months from each business's approval. */
   readonly months: number;
+}
+
+/** A one-off bonus for each restaurant brought in, once it has this many paid orders. */
+export interface RestaurantBonus {
+  readonly afterOrders: number;
+  readonly pence: number;
+}
+
+export interface AmbassadorSettings extends AmbassadorShares {
+  /** By how many businesses they have brought in, the first from 0 (ruling 103). */
+  readonly levels: readonly AmbassadorLevel[];
+  /** Businesses approved under the terms before 1 January 2027 keep this many months (12). */
+  readonly earlierTermsMonths: number;
+  /** For each restaurant: £5 after 5 paid orders, then £15 more after 20 (ruling 103). */
+  readonly restaurantBonuses: readonly RestaurantBonus[];
+  /** Every payment to an Ambassador waits for the founder's yes (ruling 103). */
+  readonly ownerApprovesEveryPayment: boolean;
+  /**
+   * What is available is put up for payment by itself, at most this often for each Ambassador
+   * (7 days), so nobody has to ask. 0 switches it off.
+   */
+  readonly automaticPaymentEveryDays: number;
   /** A one-off share of the business's first Partner Plus payment: 0.05 is 5%. */
   readonly planShare: number;
   /** Another branch of a business they introduced, through their link: 0.25 is a quarter. */
@@ -163,13 +193,6 @@ export interface AmbassadorSettings extends AmbassadorShares {
   readonly monthlyPrizeBarPence: number;
   readonly monthlyPrizeFromMonth: string;
   readonly monthlyPrizeUntilMonth: string;
-  /**
-   * The first-business bonus (ruling 91): once in an Ambassador's life, £10, when their first
-   * confirmed business has completed `firstBusinessBonusAfterOrders` (4) paid, non-refunded
-   * orders.
-   */
-  readonly firstBusinessBonusPence: number;
-  readonly firstBusinessBonusAfterOrders: number;
   /**
    * An individual rate (Anthony, 3 November 2026, ruling 94): the owner alone may grant one
    * Ambassador a higher rate than the standard one, said as a percentage in place of the
@@ -336,10 +359,45 @@ export function ambassadorNeedsReview(
   return monthPence > settings.reviewAbovePence;
 }
 
+/** The level somebody with this many businesses is on: the highest they have reached. */
+export function ambassadorLevelFor(
+  businesses: number,
+  settings: Pick<AmbassadorSettings, 'levels'>,
+): AmbassadorLevel {
+  const reached = settings.levels.filter((level) => businesses >= level.fromBusinesses).at(-1);
+  if (!reached) throw new TypeError('There are no Ambassador levels.');
+  return reached;
+}
+
+/** "You have brought in 3 businesses. At 10, you earn 7% for 12 months instead of 5% for 6." */
+export function ambassadorLevelWords(
+  businesses: number,
+  settings: Pick<AmbassadorSettings, 'levels'>,
+): string {
+  const now = ambassadorLevelFor(businesses, settings);
+  const next = settings.levels.find((level) => level.fromBusinesses > businesses);
+  const have = `You have brought in ${businesses} ${businesses === 1 ? 'business' : 'businesses'}.`;
+  const earn = `You earn ${now.ratePercent}% on restaurants, for ${now.months} months from each one's approval.`;
+  return next
+    ? `${have} ${earn} At ${next.fromBusinesses}, it goes up to ${next.ratePercent}% for ${next.months} months.`
+    : `${have} ${earn} That is the highest level.`;
+}
+
+/** The levels in one plain phrase, for the terms, the screens and Ozi. */
+export function ambassadorLevelsWords(settings: Pick<AmbassadorSettings, 'levels'>): string {
+  return settings.levels
+    .map((level, index) =>
+      index === 0
+        ? `${level.ratePercent}% for ${level.months} months from the day we approve each business`
+        : `${level.ratePercent}% for ${level.months} months once you have brought in ${level.fromBusinesses} businesses`,
+    )
+    .join(', then ');
+}
+
 /** The moment the share stops: `months` calendar months after the business was approved. */
 export function ambassadorShareEnds(
   approvedAt: Date,
-  settings: Pick<AmbassadorSettings, 'months'>,
+  settings: Pick<AmbassadorLevel, 'months'>,
 ): Date {
   const end = new Date(approvedAt);
   end.setUTCMonth(end.getUTCMonth() + settings.months);
@@ -350,7 +408,7 @@ export function ambassadorShareEnds(
 export function withinAmbassadorMonths(
   approvedAt: Date | null,
   at: Date,
-  settings: Pick<AmbassadorSettings, 'months'>,
+  settings: Pick<AmbassadorLevel, 'months'>,
 ): boolean {
   if (!approvedAt) return false;
   return (
@@ -394,30 +452,36 @@ export function ambassadorAvailableAt(
 
 /* ------------------------------------------------------------------ an individual rate (ruling 94) */
 
-/** The standard rate as people say it: the restaurant mark-up share, 2, as a percentage. */
-export function standardRatePercent(settings: Pick<AmbassadorShares, 'restaurantMarkupShare'>) {
+/**
+ * The percentage a multiplier of 1 stands for: the restaurant mark-up share, 2%. Every share
+ * keeps its own multiplier on this base, so a share made at 2% in 2026 stays at 2%, and one made
+ * at today's 5% is a multiplier of 2.5 (ruling 103). The base itself is never changed.
+ */
+export function baseRatePercent(settings: Pick<AmbassadorShares, 'restaurantMarkupShare'>) {
   return Math.round(settings.restaurantMarkupShare * 10000) / 100;
 }
 
-/**
- * The multiplier behind a chosen rate: 3% where the standard is 2% is 1.5, applied to every
- * percentage share. A rate equal to the standard one is the plain multiplier of 1.
- */
+/** The standard rate as people say it: the first level's, 5 (ruling 103). */
+export function standardRatePercent(settings: Pick<AmbassadorSettings, 'levels'>): number {
+  return ambassadorLevelFor(0, settings).ratePercent;
+}
+
+/** The multiplier behind a chosen rate: 5% on the 2% base is 2.5. */
 export function individualRateMultiplier(
   percent: number,
   settings: Pick<AmbassadorShares, 'restaurantMarkupShare'>,
 ): number {
-  const standard = standardRatePercent(settings);
-  if (standard <= 0) return 1;
-  return Math.round((percent / standard) * 10000) / 10000;
+  const base = baseRatePercent(settings);
+  if (base <= 0) return 1;
+  return Math.round((percent / base) * 10000) / 10000;
 }
 
-/** The rate a multiplier gives, as a percentage: 1.5 on a standard 2% is 3. */
+/** The rate a multiplier gives, as a percentage: 2.5 on the 2% base is 5. */
 export function individualRatePercent(
   multiplier: number,
   settings: Pick<AmbassadorShares, 'restaurantMarkupShare'>,
 ): number {
-  return Math.round(standardRatePercent(settings) * multiplier * 100) / 100;
+  return Math.round(baseRatePercent(settings) * multiplier * 100) / 100;
 }
 
 /**
@@ -427,12 +491,11 @@ export function individualRatePercent(
  */
 export function individualRateProblem(
   percent: number,
-  settings: Pick<AmbassadorShares, 'restaurantMarkupShare'> &
-    Pick<AmbassadorSettings, 'maxIndividualRatePercent'>,
+  settings: Pick<AmbassadorSettings, 'maxIndividualRatePercent' | 'levels'>,
 ): string | null {
   const standard = standardRatePercent(settings);
   if (!Number.isFinite(percent) || percent <= 0) {
-    return 'Please give the rate as a percentage, such as 3.';
+    return 'Please give the rate as a percentage, such as 6.';
   }
   if (Math.round(percent * 100) / 100 !== percent) {
     return 'Please give the rate to two decimal places at most.';
@@ -446,14 +509,13 @@ export function individualRateProblem(
   return null;
 }
 
-/** "3%, where the standard rate is 2%", or "the standard rate of 2%". */
-export function individualRateWords(
-  multiplier: number,
-  settings: Pick<AmbassadorShares, 'restaurantMarkupShare'>,
+/** "6%, where the standard rate is 5%", or "the standard rate of 5%". */
+export function ratePercentWords(
+  percent: number,
+  settings: Pick<AmbassadorSettings, 'levels'>,
 ): string {
   const standard = standardRatePercent(settings);
-  const percent = individualRatePercent(multiplier, settings);
-  if (multiplier === 1) return `the standard rate of ${standard}%`;
+  if (percent <= standard) return `the standard rate of ${standard}%`;
   return `${percent}%, where the standard rate is ${standard}%`;
 }
 

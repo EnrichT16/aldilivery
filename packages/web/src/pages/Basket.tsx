@@ -79,8 +79,12 @@ export function Basket(): JSX.Element {
             <div className="flex-1 min-w-[10rem]">
               <p className="m-0 font-bold leading-tight">{line.item.name}</p>
               <p className="m-0 card-muted leading-snug">
-                {line.quantity} × about {money(shownPrice(line.item.estimatedPricePence))} ={' '}
-                {money(shownPrice(line.item.estimatedPricePence) * line.quantity)}
+                {line.quantity} × about{' '}
+                {money(shownPrice(line.item.estimatedPricePence, Boolean(line.item.restaurant)))} ={' '}
+                {money(
+                  shownPrice(line.item.estimatedPricePence, Boolean(line.item.restaurant)) *
+                    line.quantity,
+                )}
               </p>
             </div>
 
@@ -200,7 +204,16 @@ export function Basket(): JSX.Element {
           <tbody>
             <tr>
               <th scope="row" className="text-left font-normal py-2">
-                Your shopping, with item charges, about
+                {restaurant ? 'Your dishes, about' : 'Your shopping, with item charges, about'}
+              </th>
+              <td className="text-right py-2">
+                {money(pricing.goodsPence + pricing.itemChargesPence)}
+              </td>
+            </tr>
+            {!restaurant && <></>}
+            <tr>
+              <th scope="row" className="text-left font-normal py-2">
+                {restaurant ? 'Your dishes, about' : 'Your shopping, with item charges, about'}
               </th>
               <td className="text-right py-2">
                 {money(pricing.goodsPence + pricing.itemChargesPence)}
@@ -243,21 +256,18 @@ export function Basket(): JSX.Element {
 
         {restaurant ? (
           <p className="m-0 card-muted">
-            A restaurant order from {restaurant.name}: dishes at the restaurant&rsquo;s own prices,
-            and a flat restaurant fee of {money(storeConfig.restaurants.feePence)} in place of
-            delivery, on every plan ({money(storeConfig.restaurants.largeOrderFeePence)} for{' '}
-            {money(storeConfig.restaurants.largeOrderFromPence)} of dishes or more, when your Runner
-            is paid {money(storeConfig.fees.largeOrderRunnerPaymentPence)}). The smallest restaurant
-            order is {money(storeConfig.restaurants.minimumOrderPence)}. Every price we show already
-            includes its item charge.
+            A restaurant order from {restaurant.name}: the dishes at the prices shown, with no item
+            charge, and {money(pricing.feePence)} in place of delivery. The smallest restaurant
+            order is {money(storeConfig.restaurants.minimumOrderPence)}.
             {restaurant.markedUp
               ? ` ${markupDisclosureWords(storeConfig.assistantName, 'food')}`
               : ''}
           </p>
         ) : (
           <p className="m-0 card-muted">
-            {deliveryWords(pricing.plan)} There is no charge for a small order, no charge for being
-            busy, and no smallest order. Every price we show already includes its item charge.
+            {deliveryWords(pricing.plan)} There is no charge for being busy. The smallest order is{' '}
+            {money(storeConfig.fees.minimumOrderPence)} of shopping, before delivery. Every price we
+            show already includes its item charge.
           </p>
         )}
         {allowanceWords && <p className="m-0 font-bold">{allowanceWords}</p>}

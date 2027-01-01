@@ -46,16 +46,15 @@
     "runnerPaymentPence": 500,
     "delivery": {
       "bands": [
-        { "upToPence": 3000, "payAsYouGoPence": 1099, "membershipPence": 799, "plusPence": 699 },
-        { "upToPence": 6000, "payAsYouGoPence": 1299, "membershipPence": 799, "plusPence": 699 },
-        { "upToPence": null, "payAsYouGoPence": 1499, "membershipPence": 999, "plusPence": 899 }
+        { "upToPence": 6000, "payAsYouGoPence": 699, "membershipPence": 549, "plusPence": 549 },
+        { "upToPence": null, "payAsYouGoPence": 999, "membershipPence": 999, "plusPence": 899 }
       ],
       "allowance": {
-        "membershipOrders": 5,
+        "membershipOrders": 6,
         "plusOrders": 8,
-        "familyOrdersEach": 5,
-        "extraChargePence": 599,
-        "extraEvery": 3
+        "familyOrdersEach": 6,
+        "extraChargePence": 150,
+        "extraEvery": 1
       }
     },
     "itemCharge": {
@@ -63,6 +62,7 @@
       "stepPence": 50,
       "everyPence": 600
     },
+    "minimumOrderPence": 2000,
     "maximumProductPence": 6000,
     "maximumOrderGoodsPence": 15000,
     "maximumBasketGoodsPence": 45000,
@@ -129,7 +129,7 @@
   "extras": {
     "recipePassPence": 199,
     "recipePassDays": 30,
-    "membershipPence": 1000,
+    "membershipPence": 499,
     "plusPence": 1500,
     "familyPence": 2000,
     "familyMaximum": 4,
@@ -288,8 +288,10 @@
     "voucherRingSeconds": 90
   },
   "restaurants": {
-    "ozisSharePence": 700,
-    "minimumOrderPence": 1000,
+    "feePence": 699,
+    "partnerFeePence": 399,
+    "partnerMemberFeePence": 299,
+    "minimumOrderPence": 1200,
     "preferredDiscountPercent": 20,
     "maximumDiscountPercent": 50,
     "maximumMarkupPercent": 100
@@ -307,7 +309,17 @@
     "groceryItemChargeShare": 0.01,
     "groceryMarkupShare": 0.01,
     "groceryDiscountShare": 0.01,
-    "months": 12,
+    "levels": [
+      { "fromBusinesses": 0, "ratePercent": 5, "months": 6 },
+      { "fromBusinesses": 10, "ratePercent": 7, "months": 12 }
+    ],
+    "earlierTermsMonths": 12,
+    "restaurantBonuses": [
+      { "afterOrders": 5, "pence": 500 },
+      { "afterOrders": 20, "pence": 1500 }
+    ],
+    "ownerApprovesEveryPayment": true,
+    "automaticPaymentEveryDays": 7,
     "planShare": 0.05,
     "branchShareFactor": 0.25,
     "holdDays": 30,
@@ -323,9 +335,7 @@
     "monthlyPrizeBarPence": 12500,
     "monthlyPrizeFromMonth": "2026-11",
     "monthlyPrizeUntilMonth": "2027-11",
-    "firstBusinessBonusPence": 1000,
-    "firstBusinessBonusAfterOrders": 4,
-    "maxIndividualRatePercent": 5,
+    "maxIndividualRatePercent": 7,
     "linkTextsPerDay": 20
   },
   "ambassadorProtection": {
@@ -505,15 +515,50 @@
   "catalogue": {
     "about": "The Shop Partner catalogue, built the way the professionals build it (Anthony, 5 November 2026, ruling 96). 'categories' is the small taxonomy a partner files each product under, by kind of partner ('grocery' for shops, 'restaurant' for cafés and takeaways, 'service' for services); 'requires' names the details a product in that category must give: 'unit' (a quantity and its unit, so a price per kilo or per litre can be shown, as the Price Marking Order 2004 asks of groceries), 'allergens' (which of the 14 UK allergens it contains, or none), 'bestBefore'. 'allergens' are the fourteen the Food Information Regulations 2014 name. 'units' are the units a product may be sold in. 'photos' are the photo rules: the derivative sizes made (long side, pixels), the WebP quality, the smallest long side accepted at all ('hardFloorLongSide'), the long side below which a photo is accepted with a warning ('minimumLongSide'), the mean brightness (0 to 255) below which it is called too dark and above which too bright, and the sharpness (the variance of a Laplacian) below which it is called blurry. 'descriptionMaxLength' is the most a product's description may be.",
     "categories": [
-      { "id": "fruit-veg", "name": "Fruit and vegetables", "kind": "grocery", "requires": ["unit"] },
+      {
+        "id": "fruit-veg",
+        "name": "Fruit and vegetables",
+        "kind": "grocery",
+        "requires": ["unit"]
+      },
       { "id": "bakery", "name": "Bakery", "kind": "grocery", "requires": ["allergens"] },
-      { "id": "dairy-eggs", "name": "Dairy and eggs", "kind": "grocery", "requires": ["unit", "allergens"] },
-      { "id": "meat-fish", "name": "Meat and fish", "kind": "grocery", "requires": ["unit", "bestBefore"] },
-      { "id": "chilled-frozen", "name": "Chilled and frozen", "kind": "grocery", "requires": ["unit", "allergens"] },
-      { "id": "cupboard", "name": "Cupboard", "kind": "grocery", "requires": ["unit", "allergens"] },
+      {
+        "id": "dairy-eggs",
+        "name": "Dairy and eggs",
+        "kind": "grocery",
+        "requires": ["unit", "allergens"]
+      },
+      {
+        "id": "meat-fish",
+        "name": "Meat and fish",
+        "kind": "grocery",
+        "requires": ["unit", "bestBefore"]
+      },
+      {
+        "id": "chilled-frozen",
+        "name": "Chilled and frozen",
+        "kind": "grocery",
+        "requires": ["unit", "allergens"]
+      },
+      {
+        "id": "cupboard",
+        "name": "Cupboard",
+        "kind": "grocery",
+        "requires": ["unit", "allergens"]
+      },
       { "id": "drinks", "name": "Drinks", "kind": "grocery", "requires": ["unit"] },
-      { "id": "snacks-sweets", "name": "Snacks and sweets", "kind": "grocery", "requires": ["unit", "allergens"] },
-      { "id": "world-foods", "name": "World foods", "kind": "grocery", "requires": ["unit", "allergens"] },
+      {
+        "id": "snacks-sweets",
+        "name": "Snacks and sweets",
+        "kind": "grocery",
+        "requires": ["unit", "allergens"]
+      },
+      {
+        "id": "world-foods",
+        "name": "World foods",
+        "kind": "grocery",
+        "requires": ["unit", "allergens"]
+      },
       { "id": "household", "name": "Household", "kind": "grocery", "requires": [] },
       { "id": "health-beauty", "name": "Health and beauty", "kind": "grocery", "requires": [] },
       { "id": "baby", "name": "Baby", "kind": "grocery", "requires": [] },
@@ -526,9 +571,19 @@
       { "id": "menu-drinks", "name": "Drinks", "kind": "restaurant", "requires": [] },
       { "id": "meal-deals", "name": "Meal deals", "kind": "restaurant", "requires": ["allergens"] },
       { "id": "home-services", "name": "Home and garden", "kind": "service", "requires": [] },
-      { "id": "personal-services", "name": "Hair, beauty and wellbeing", "kind": "service", "requires": [] },
+      {
+        "id": "personal-services",
+        "name": "Hair, beauty and wellbeing",
+        "kind": "service",
+        "requires": []
+      },
       { "id": "care-services", "name": "Care and tuition", "kind": "service", "requires": [] },
-      { "id": "repairs-services", "name": "Repairs and alterations", "kind": "service", "requires": [] },
+      {
+        "id": "repairs-services",
+        "name": "Repairs and alterations",
+        "kind": "service",
+        "requires": []
+      },
       { "id": "other-services", "name": "Other services", "kind": "service", "requires": [] }
     ],
     "allergens": [

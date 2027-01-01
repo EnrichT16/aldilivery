@@ -1,5 +1,5 @@
 /**
- * Top Ambassador of the month, and the first-business bonus (Anthony, 2 November 2026, ruling
+ * Top Ambassador of the month, and the restaurant bonuses (Anthony, 2 November 2026, ruling
  * 91). Both are paid only from money the Ambassadors' businesses have already brought in, and
  * neither is ever paid before Ozi has been paid. Every figure is in `ambassador` in
  * config/store.json; the sums and the words are in packages/core/src/ambassador-prizes.ts.
@@ -16,11 +16,12 @@
  * (`AmbassadorPrize`, one row a month), and the prize is credited to the winner's Ambassador
  * balance as an entry of kind `prize`, under the normal 30-day hold and withdrawal rules.
  *
- * The first-business bonus. Once in an Ambassador's life, `firstBusinessBonusPence` (£10) when
- * their first confirmed business has completed `firstBusinessBonusAfterOrders` (4) paid,
- * non-refunded orders; a refund that takes the count back below that before it is credited
- * simply postpones it. Credited as an entry of kind `first-business-bonus`, held from the
- * delivery of the order that made it due.
+ * The restaurant bonuses (ruling 103, 1 January 2027, in place of the £10 first-business bonus).
+ * For each restaurant, café or takeaway they brought in: £5 once it has 5 paid, non-refunded
+ * orders, and £15 more once it has 20 (`restaurantBonuses`). Only orders within its months of
+ * shares count, and never one whose share is held as the Ambassador's or the owner's own. Each is
+ * an entry of kind `restaurant-bonus`, made once, held from the delivery that made it due. A
+ * restaurant that already earned the old first-business bonus does not earn the first one again.
  */
 
 import type { FastifyBaseLogger } from 'fastify';
@@ -29,8 +30,12 @@ import {
   ambassadorApproved,
   ambassadorAvailableAt,
   decideMonthlyPrize,
-  firstBusinessBonusDue,
-  firstBusinessBonusWords,
+  ambassadorLevelWords,
+  isRestaurantKind,
+  restaurantBonusesDue,
+  restaurantBonusesWords,
+  restaurantBonusProgressWords,
+  withinAmbassadorMonths,
   firstNameOf,
   formatPence,
   lastMonthPrizeWords,
@@ -57,7 +62,14 @@ import type {
   ReferralKind,
 } from '../domain.js';
 import { ambassadorMayEarn } from './ambassador-protection.js';
-import { EARNS, paidAndRefunded, profitByShop } from './ambassadors.js';
+import {
+  ambassadorStanding,
+  branchRate,
+  EARNS,
+  paidAndRefunded,
+  profitByShop,
+  shareMonths,
+} from './ambassadors.js';
 import { findAccount } from './referrals.js';
 
 type Ctx = Pick<AppContext, 'repository' | 'config' | 'now'>;
@@ -248,7 +260,7 @@ export async function decideMonth(
 
 /**
  * Every hour: every month the prize ran that is over and not yet decided is decided, oldest
- * first, and every Ambassador's first-business bonus is credited if it is due. Running it again
+ * first, and every restaurant bonus that is due is credited. Running it again
  * changes nothing. Never throws.
  */
 export async function sweepAmbassadorPrizes(
@@ -268,9 +280,9 @@ export async function sweepAmbassadorPrizes(
       if (await decideMonth(ctx, month, log)) report.decided += 1;
     }
     for (const agreement of await ctx.repository.ambassadors.listAgreements()) {
-      if (await settleFirstBusinessBonus(ctx, agreement.accountKind, agreement.accountId, log)) {
-        report.bonuses += 1;
-      }
+      report.bonuses += (
+        await settleRestaurantBonuses(ctx, agreement.accountKind, agreement.accountId, log)
+      ).length;
     }
   } catch (failure) {
     log?.warn({ err: failure }, 'The Ambassador prize sweep could not finish');
@@ -278,83 +290,89 @@ export async function sweepAmbassadorPrizes(
   return report;
 }
 
-/* ------------------------------------------------------------------ the first-business bonus */
+/* ------------------------------------------------------------------ the restaurant bonuses */
 
-export interface FirstBusinessState {
-  /** Their first confirmed business, or null. */
-  shop: PartnerShop | null;
-  /** Its paid, non-refunded orders so far. */
-  paidOrders: number;
-  /** The order that made the bonus due, when it is. */
-  dueAt: Date | null;
-  /** Already credited. */
-  credited: AmbassadorEntry | null;
+export interface RestaurantProgress {
+  shop: PartnerShop;
+  /** When each order that counts was delivered, oldest first. */
+  deliveredAt: Date[];
 }
 
-function bonusReference(kind: ReferralKind, id: string): string {
-  return `first-business-bonus:${kind}:${id}`;
-}
-
-/** Their first confirmed business and how many paid orders it has completed. */
-export async function firstBusinessState(
+/** Each restaurant an Ambassador brought in, with its paid orders that count (ruling 103). */
+export async function restaurantProgress(
   ctx: Ctx,
   kind: ReferralKind,
   id: string,
-): Promise<FirstBusinessState> {
-  const credited = await ctx.repository.ambassadors.findByReference(bonusReference(kind, id));
-  const shop =
-    [...(await broughtInShops(ctx)).values()]
-      .filter((one) => one.ambassadorKind === kind && one.ambassadorId === id)
-      .sort((a, b) => a.ambassadorConfirmedAt!.getTime() - b.ambassadorConfirmedAt!.getTime())[0] ??
-    null;
-  if (!shop) return { shop: null, paidOrders: 0, dueAt: null, credited };
-  const needed = ctx.config.ambassador.firstBusinessBonusAfterOrders;
-  let paid = 0;
-  let dueAt: Date | null = null;
-  for (const order of await paidOrders(ctx)) {
-    if (!(await profitByShop(ctx, order)).has(shop.id)) continue;
-    paid += 1;
-    if (paid === needed) dueAt = order.deliveredAt;
+): Promise<RestaurantProgress[]> {
+  const rows: RestaurantProgress[] = [];
+  for (const shop of (await broughtInShops(ctx)).values()) {
+    if (shop.ambassadorKind !== kind || shop.ambassadorId !== id) continue;
+    if (!isRestaurantKind(shop.kind) || shop.status !== 'approved') continue;
+    if ((await branchRate(ctx, shop)) === 'other_branch') continue;
+    rows.push({ shop, deliveredAt: [] });
   }
-  return { shop, paidOrders: paid, dueAt, credited };
+  if (rows.length === 0) return rows;
+  const agreement = await ctx.repository.ambassadors.findAgreement(kind, id);
+  const { level } = await ambassadorStanding(ctx, kind, id);
+  for (const order of await paidOrders(ctx)) {
+    const row = rows.find((one) => one.shop.id === order.restaurantShopId);
+    if (!row) continue;
+    const months = shareMonths(ctx, agreement, row.shop, level);
+    if (!withinAmbassadorMonths(row.shop.approvedAt, order.deliveredAt!, { months })) continue;
+    const held = (await ctx.repository.ambassadors.listForOrder(order.id)).some(
+      (entry) => entry.kind === 'share' && entry.heldAt !== null,
+    );
+    if (!held) row.deliveredAt.push(order.deliveredAt!);
+  }
+  return rows.sort(
+    (a, b) => a.shop.ambassadorConfirmedAt!.getTime() - b.shop.ambassadorConfirmedAt!.getTime(),
+  );
 }
 
 /**
- * Credits the one-off first-business bonus once their first confirmed business has completed
- * its orders: once in their life, held from the delivery that made it due. Nothing for somebody
- * removed. Gives the entry made, or null.
+ * Credits every restaurant bonus that is due and not yet made. Running it again changes nothing.
+ * Nothing for somebody removed. Gives the entries made.
  */
-export async function settleFirstBusinessBonus(
+export async function settleRestaurantBonuses(
   ctx: Ctx,
   kind: ReferralKind,
   id: string,
   log?: FastifyBaseLogger,
-): Promise<AmbassadorEntry | null> {
+): Promise<AmbassadorEntry[]> {
+  const made: AmbassadorEntry[] = [];
   try {
     const settings = ctx.config.ambassador;
-    if (settings.firstBusinessBonusPence <= 0) return null;
     const agreement = await ctx.repository.ambassadors.findAgreement(kind, id);
-    if (!agreement || agreement.status === 'removed') return null;
-    const state = await firstBusinessState(ctx, kind, id);
-    if (state.credited || !state.shop || !state.dueAt) return null;
-    if (!firstBusinessBonusDue(state.paidOrders, settings)) return null;
-    return await ctx.repository.ambassadors.add({
-      ambassadorKind: kind,
-      ambassadorId: id,
-      kind: 'first-business-bonus',
-      partnerShopId: state.shop.id,
-      orderId: null,
-      profitPence: 0,
-      amountPence: settings.firstBusinessBonusPence,
-      availableAt: ambassadorAvailableAt(state.dueAt, settings),
-      reference: bonusReference(kind, id),
-      recordedBy: null,
-      at: state.dueAt,
-    });
+    if (!agreement || agreement.status === 'removed') return made;
+    const old = await ctx.repository.ambassadors.findByReference(
+      `first-business-bonus:${kind}:${id}`,
+    );
+    for (const { shop, deliveredAt } of await restaurantProgress(ctx, kind, id)) {
+      for (const bonus of restaurantBonusesDue(deliveredAt.length, settings)) {
+        if (bonus === settings.restaurantBonuses[0] && old?.partnerShopId === shop.id) continue;
+        const reference = `restaurant-bonus:${shop.id}:${bonus.afterOrders}`;
+        if (await ctx.repository.ambassadors.findByReference(reference)) continue;
+        const at = deliveredAt[bonus.afterOrders - 1]!;
+        const entry = await ctx.repository.ambassadors.add({
+          ambassadorKind: kind,
+          ambassadorId: id,
+          kind: 'restaurant-bonus',
+          partnerShopId: shop.id,
+          orderId: null,
+          profitPence: 0,
+          amountPence: bonus.pence,
+          availableAt: ambassadorAvailableAt(at, settings),
+          reference,
+          recordedBy: null,
+          at,
+        });
+        if (entry) made.push(entry);
+      }
+    }
   } catch (failure) {
-    log?.warn({ err: failure, kind, id }, 'A first-business bonus could not be checked');
-    return null;
+    log?.warn({ err: failure, kind, id }, 'The restaurant bonuses could not be checked');
   }
+  return made;
 }
 
 /* ------------------------------------------------------------------ what each Ambassador sees */
@@ -368,13 +386,15 @@ export interface PrizePanel {
   barWords: string;
   /** Last month's winner by first name, or why there was no prize. */
   lastMonthWords: string;
-  /** "Your first business has completed 2 of 4 orders. At 4, you earn a £10 one-off bonus." */
+  /** "Mama's Kitchen has 3 of 5 paid orders. At 5, you earn £5.": every restaurant's progress. */
   firstBusinessWords: string;
+  /** "You have brought in 3 businesses. You earn 5%... At 10, it goes up to 7% for 12 months." */
+  levelWords: string;
 }
 
 /**
  * The "Top Ambassador" panel: this Ambassador's own standing this month, whether the bar is met
- * so far, last month's winner by first name, and their first-business bonus. Never another
+ * so far, last month's winner by first name, their level and their restaurant bonuses. Never another
  * Ambassador's count, and never a company figure beyond met or not met.
  */
 export async function prizePanel(ctx: Ctx, kind: ReferralKind, id: string): Promise<PrizePanel> {
@@ -408,21 +428,22 @@ export async function prizePanel(ctx: Ctx, kind: ReferralKind, id: string): Prom
       symbol,
     );
   }
-  const first = await firstBusinessState(ctx, kind, id);
+  const standing = await ambassadorStanding(ctx, kind, id);
+  const restaurants = await restaurantProgress(ctx, kind, id);
   return {
     runs,
     standingWords,
     barWords,
     lastMonthWords,
-    firstBusinessWords: firstBusinessBonusWords(
-      {
-        hasBusiness: first.shop !== null,
-        paidOrders: first.paidOrders,
-        credited: first.credited !== null,
-      },
+    firstBusinessWords: restaurantBonusProgressWords(
+      restaurants.map(({ shop, deliveredAt }) => ({
+        name: shop.name,
+        paidOrders: deliveredAt.length,
+      })),
       settings,
       symbol,
     ),
+    levelWords: ambassadorLevelWords(standing.businesses, settings),
   };
 }
 
@@ -472,12 +493,12 @@ export async function prizeLog(ctx: Ctx): Promise<PrizeLogRow[]> {
   return rows;
 }
 
-/** Every first-business bonus credited, newest first, for the owner. */
+/** Every bonus for a business credited, newest first, for the owner. */
 export async function firstBusinessBonusLog(ctx: Ctx): Promise<FirstBusinessBonusRow[]> {
   const symbol = ctx.config.store.currencySymbol;
   const rows: FirstBusinessBonusRow[] = [];
   for (const entry of await ctx.repository.ambassadors.list()) {
-    if (entry.kind !== 'first-business-bonus') continue;
+    if (entry.kind !== 'first-business-bonus' && entry.kind !== 'restaurant-bonus') continue;
     const account = await findAccount(ctx, entry.ambassadorKind, entry.ambassadorId);
     const shop = entry.partnerShopId
       ? await ctx.repository.partnerShops.findById(entry.partnerShopId)
@@ -495,7 +516,7 @@ export async function firstBusinessBonusLog(ctx: Ctx): Promise<FirstBusinessBonu
 
 /**
  * The owner's Ozi tool `ambassador_prizes` (read-only): every month's decision in spoken terms,
- * and the first-business bonuses credited. "Who won the Ambassador prize last month?"
+ * and the bonuses for businesses credited. "Who won the Ambassador prize last month?"
  */
 export async function ambassadorPrizesForVoice(ctx: Ctx) {
   const settings = ctx.config.ambassador;
@@ -525,7 +546,7 @@ export async function ambassadorPrizesForVoice(ctx: Ctx) {
     }),
   }));
   return {
-    rules: `The Top Ambassador of the month wins ${rewardWords(settings.monthlyPrizePence, symbol)} for the most confirmed, ordering businesses in the month, at least ${settings.monthlyPrizeMinimumBusinesses}, paid only when the month's net income from Ambassador-brought businesses is at least ${rewardWords(settings.monthlyPrizeBarPence, symbol)}; it runs from ${monthWords(settings.monthlyPrizeFromMonth)} to ${monthWords(settings.monthlyPrizeUntilMonth)}. The first-business bonus is ${rewardWords(settings.firstBusinessBonusPence, symbol)} once, after an Ambassador's first confirmed business completes ${settings.firstBusinessBonusAfterOrders} paid orders.`,
+    rules: `The Top Ambassador of the month wins ${rewardWords(settings.monthlyPrizePence, symbol)} for the most confirmed, ordering businesses in the month, at least ${settings.monthlyPrizeMinimumBusinesses}, paid only when the month's net income from Ambassador-brought businesses is at least ${rewardWords(settings.monthlyPrizeBarPence, symbol)}; it runs from ${monthWords(settings.monthlyPrizeFromMonth)} to ${monthWords(settings.monthlyPrizeUntilMonth)}. For each restaurant they bring in, an Ambassador earns ${restaurantBonusesWords(settings, symbol)}.`,
     lastMonth: monthWords(monthBefore(ukMonthKey(ctx.now()))),
     prizes,
     firstBusinessBonuses: bonuses,

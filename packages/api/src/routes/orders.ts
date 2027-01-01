@@ -34,6 +34,7 @@ import {
   priceLinesInParts,
   carriedPence,
   orderItemFor,
+  assertMinimumOrder,
   restaurantsOf,
   type PricedBasketInParts,
   type RestaurantLookup,
@@ -266,6 +267,7 @@ export async function registerOrderRoutes(app: FastifyInstance): Promise<void> {
       allowanceExtraPence,
       restaurants,
     );
+    assertMinimumOrder(priced, config);
     if (priced.parts.length > 1 && !input.keepEverything) {
       const money = (pence: number) => formatPence(pence, symbol);
       throw new BadRequestError(
@@ -431,7 +433,7 @@ export async function registerOrderRoutes(app: FastifyInstance): Promise<void> {
     }
     if (input.confirmation.agreedTotalPence !== priced.totalPence) {
       throw new BadRequestError(
-        `The price changed while you were deciding. It is now ${formatPence(priced.totalPence, symbol)}.${priced.allowanceExtraPence > 0 && allowance.words ? ` ${allowance.words}` : ''} Nothing has been charged. Please check it and confirm again.`,
+        `The price changed while you were deciding. It is now ${formatPence(priced.totalPence, symbol)}.${priced.allowanceExtraPence > 0 && allowance.wordsFor(priced.allowanceExtraPence) ? ` ${allowance.wordsFor(priced.allowanceExtraPence)}` : ''} Nothing has been charged. Please check it and confirm again.`,
         { agreedTotalPence: input.confirmation.agreedTotalPence, totalPence: priced.totalPence },
       );
     }
@@ -617,7 +619,7 @@ export async function registerOrderRoutes(app: FastifyInstance): Promise<void> {
     // different amount from the one they confirmed.
     if (input.confirmation.agreedTotalPence !== priced.totalPence) {
       throw new BadRequestError(
-        `The price changed while you were deciding. It is now ${formatPence(priced.totalPence, symbol)}.${priced.allowanceExtraPence > 0 && allowance.words ? ` ${allowance.words}` : ''} Nothing has been charged. Please check it and confirm again.`,
+        `The price changed while you were deciding. It is now ${formatPence(priced.totalPence, symbol)}.${priced.allowanceExtraPence > 0 && allowance.wordsFor(priced.allowanceExtraPence) ? ` ${allowance.wordsFor(priced.allowanceExtraPence)}` : ''} Nothing has been charged. Please check it and confirm again.`,
         { agreedTotalPence: input.confirmation.agreedTotalPence, totalPence: priced.totalPence },
       );
     }

@@ -68,9 +68,10 @@ export function answerShoppingQuestion(text: string, basket: BasketFacts): Shopp
     if (basket.lines.length === 0) {
       return { kind: 'say', text: 'Your basket is empty, so nothing yet. What would you like?' };
     }
+    const dishes = basket.lines.some((line) => line.item.restaurant);
     return {
       kind: 'say',
-      text: `About ${money(basket.goodsPence)} for the shopping, with the item charges included, plus ${money(basket.feePence)} delivery. That's about ${money(basket.totalPence)} altogether. You pay what the till says.`,
+      text: `About ${money(basket.goodsPence)} for the ${dishes ? 'dishes' : 'shopping, with the item charges included'}, plus ${money(basket.feePence)} ${dishes ? 'in place of delivery' : 'delivery'}. That's about ${money(basket.totalPence)} altogether. You pay what the till says.`,
     };
   }
 

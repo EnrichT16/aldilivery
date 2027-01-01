@@ -90,10 +90,7 @@
         "what's the delivery fee",
         "is delivery free"
       ],
-      "replies": [
-        "If you pay as you go, delivery is {paygDelivery}. Members pay {memberDelivery}; Plus and Family {plusDelivery}. You pay what the till says for the shopping itself.",
-        "It's {smallFee} up to {smallUpTo} of shopping, {middleFee} up to {largeUpTo} and {fee} above, on pay as you go; from {memberFee} for members; from {plusFee} on Plus. Your Runner gets {runnerPay} a standard delivery, {largeRunnerPay} for big orders."
-      ]
+      "replies": ["If you pay as you go, delivery is {paygDelivery}. Members pay {memberDelivery}; Plus and Family {plusDelivery}. You pay what the till says for the shopping itself.", "It's {smallFee} for up to {smallUpTo} of shopping, and {fee} above, on pay as you go. Members pay from {memberFee}. Your Runner gets {runnerPay} a standard delivery, {largeRunnerPay} for big orders."]
     },
     {
       "id": "maximum",
@@ -1615,10 +1612,7 @@
         "can i order just one thing",
         "do i have to spend a lot"
       ],
-      "replies": [
-        "There's no minimum. You can order just one thing. On pay as you go, a shop of {smallUpTo} or less has the lower delivery of {smallFee}.",
-        "No minimum at all. Even one item is fine."
-      ]
+      "replies": ["Yes. The smallest order is {minimumOrder} of shopping, before delivery. For a restaurant it's {restaurantMinimum} of dishes.", "For shopping, {minimumOrder}. For a restaurant, {restaurantMinimum}. I'll tell you if you're below it, and how much to add."]
     },
     {
       "id": "shopper-over-the-limit",
@@ -1866,10 +1860,7 @@
       "id": "shopper-is-it-expensive",
       "topic": "prices",
       "when": ["is it expensive", "is it worth it", "it's too dear", "that's a lot"],
-      "replies": [
-        "You pay the shop's own prices, with a small item charge on each product, from {itemCharge}, already in the prices I tell you, and delivery from {plusFee} to {fee}, depending on your plan and the size of the shop.",
-        "The shopping costs what the till says, plus the item charges shown in every price. Delivery is {smallFee}, {middleFee} or {fee} on pay as you go, by the size of the shop. Your Runner gets {runnerPay} a standard delivery, {largeRunnerPay} for big orders."
-      ]
+      "replies": ["You pay the shop's own prices, with a small item charge on each product, from {itemCharge}, already in the prices I tell you, and delivery from {plusFee} to {fee}, depending on your plan and the size of the shop.", "The shopping costs what the till says, plus the item charges shown in every price. Delivery is {smallFee}, or {fee} for a shop over {smallUpTo}, on pay as you go. Restaurant dishes have no item charge."]
     },
     {
       "id": "shopper-why-fee-so-much",
@@ -1898,10 +1889,7 @@
         "anything else to pay",
         "is there a service charge"
       ],
-      "replies": [
-        "No hidden charges. Every price I tell you already includes its item charge. Then there's delivery, and any extra you agree to first, like a call at {callPrice} a minute.",
-        "Nothing is taken without your yes. I always say the price first."
-      ]
+      "replies": ["No hidden charges. Every shop price I tell you already includes its item charge. Then there's delivery, and any extra you agree to first, like a call at {callPrice} a minute.", "Nothing is taken without your yes. I always say the price first."]
     },
     {
       "id": "shopper-tipping",
@@ -6503,9 +6491,7 @@
         "medium shop delivery",
         "delivery for a normal shop"
       ],
-      "replies": [
-        "Shopping over {smallUpTo} and up to {largeUpTo} is {middleFee} to deliver on pay as you go."
-      ]
+      "replies": ["There are just two sizes now. Up to {smallUpTo} of shopping is {smallFee} to deliver on pay as you go, and above that is {fee}."]
     },
     {
       "id": "s66-prices-what-is-a-big-shop",
@@ -6767,17 +6753,13 @@
       "id": "s66-prices-how-much-is-a-small-order",
       "topic": "prices",
       "when": ["how much is a small order", "can i order one item", "one thing only"],
-      "replies": [
-        "You can order one item. You pay its price, its item charge of {itemCharge}, and {smallFee} delivery on pay as you go."
-      ]
+      "replies": ["The smallest order is {minimumOrder} of shopping. Each product has its item charge of {itemCharge} or more in its price, and delivery is {smallFee} on pay as you go."]
     },
     {
       "id": "s66-prices-what-does-it-cost-altogether",
       "topic": "prices",
       "when": ["what does it cost altogether", "total cost example", "give me an example price"],
-      "replies": [
-        "A loaf and a pint of milk would be the shop prices, {itemCharge} on each, and {smallFee} delivery on pay as you go."
-      ]
+      "replies": ["Your shopping at the shop prices, {itemCharge} or a little more on each product, and {smallFee} delivery on pay as you go. The smallest order is {minimumOrder}."]
     },
     {
       "id": "s66-prices-how-do-i-see-prices",
@@ -6914,7 +6896,7 @@
         "do i have to spend a minimum",
         "do i've to spend a minimum"
       ],
-      "replies": ["No minimum. Order one thing if that is all you need."]
+      "replies": ["Yes, {minimumOrder} of shopping before delivery, or {restaurantMinimum} of dishes from a restaurant."]
     },
     {
       "id": "s66-prices-why-is-my-total-higher-than-the-shop-pri",
@@ -6982,9 +6964,7 @@
         "membership saving",
         "how much cheaper is membership"
       ],
-      "replies": [
-        "On a normal shop, delivery drops from {middleFee} to {memberFee}. A few orders a month and it pays for itself."
-      ]
+      "replies": ["On a shop up to {smallUpTo}, delivery drops from {smallFee} to {memberFee}. From a partner restaurant it is {memberRestaurantFee}. If you order most weeks, it pays for itself."]
     },
     {
       "id": "s66-prices-what-do-i-save-with-plus",
@@ -7160,9 +7140,7 @@
       "id": "s66-prices-tell-me-about-the-middle-band",
       "topic": "prices",
       "when": ["tell me about the middle band", "the medium band", "mid price delivery"],
-      "replies": [
-        "Over {smallUpTo} and up to {largeUpTo}, delivery is {middleFee} on pay as you go."
-      ]
+      "replies": ["There is no middle price any more. Delivery is {smallFee} up to {smallUpTo} of shopping, and {fee} above, on pay as you go."]
     },
     {
       "id": "s66-prices-which-band-am-i-in",
@@ -7417,9 +7395,7 @@
         "what is the extra delivery charge",
         "why is there an extra delivery charge"
       ],
-      "replies": [
-        "Membership includes {memberOrders} orders a month, Plus {plusOrders}, and Family and Carer {familyOrders} each. After that, the next order has an extra {allowanceExtra} delivery charge, as does every {allowanceEvery} one after it. I tell you before you say yes."
-      ]
+      "replies": ["Membership includes {memberOrders} orders a month at the member price, Plus {plusOrders}, and Family and Carer {familyOrders} each. After that, delivery is the normal pay-as-you-go price. I tell you before you say yes."]
     },
     {
       "id": "s66-plans-what-is-included-in-family-and-carer",
@@ -18048,9 +18024,7 @@
       "id": "ambassador-what-is-it",
       "topic": "referral",
       "when": ["what is an ozi ambassador", "become an ambassador", "introduce a business"],
-      "replies": [
-        "An {assistant} Ambassador introduces local businesses, as an independent marketer. You earn a small share of what we keep, {ambassadorShare} on a restaurant's and {ambassadorGroceryShare} on a shop's, on their orders for {ambassadorMonths} months. You can choose it in Settings, under Introduce a business."
-      ]
+      "replies": ["An {assistant} Ambassador introduces local businesses, as an independent marketer. You earn {ambassadorShare} of what a restaurant gives us on every order, for {ambassadorMonths} months, and a bonus for each restaurant. You can choose it in Settings, under Introduce a business."]
     },
     {
       "id": "ambassador-when-paid",
@@ -18060,9 +18034,7 @@
         "what does pending mean",
         "withdraw my ambassador earnings"
       ],
-      "replies": [
-        "Earnings wait {ambassadorHold} after each delivery, in case of a refund. Then they are available, and once {ambassadorMinimum} is available you can withdraw it to your bank in Settings."
-      ]
+      "replies": ["Earnings wait {ambassadorHold} after each delivery, in case of a refund. Once {ambassadorMinimum} is ready, your payment is made up by itself, the founder approves it, and it goes to your bank."]
     },
     {
       "id": "shopper-restaurant-fee",
@@ -18073,10 +18045,7 @@
         "how much is takeaway delivery",
         "how much to order from a restaurant"
       ],
-      "replies": [
-        "A restaurant, café or takeaway order has a flat restaurant fee of {restaurantFee} in place of delivery, or {largeRestaurantFee} for {largeOrderFrom} of dishes or more. Dishes are at the restaurant's own prices, plus a small item charge on each. The smallest restaurant order is {restaurantMinimum}.",
-        "{restaurantFee} for a restaurant order, or {largeRestaurantFee} from {largeOrderFrom} of dishes, whatever your plan, and the smallest order is {restaurantMinimum} of dishes."
-      ]
+      "replies": ["From a partner restaurant it's {partnerRestaurantFee}, or {memberRestaurantFee} on a monthly plan. From any other it's {restaurantFee}. The dishes cost what you see, and the smallest order is {restaurantMinimum}.", "{partnerRestaurantFee} from our partner restaurants, and {restaurantFee} from the rest. There's no item charge on dishes, and the smallest order is {restaurantMinimum}."]
     },
     {
       "id": "shopper-what-is-a-preferred-partner",

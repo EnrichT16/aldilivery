@@ -77,45 +77,44 @@ export function Terms(): JSX.Element {
         </h2>
         <ul className="m-0 ps-6 space-y-2">
           <li>
-            Every product has an item charge: {money(itemCharge.basePence)} for each one under{' '}
-            {money(itemCharge.everyPence)}, and {money(itemCharge.stepPence)} more for every{' '}
-            {money(itemCharge.everyPence)} of its shop price. It is always included in the price we
-            show or say, it is the same on every plan, and your receipt shows the shop total, the
-            item charges and delivery as separate lines. No single product can cost more than{' '}
-            {money(maximumProductPence)}.
+            Every grocery and shop product has an item charge: {money(itemCharge.basePence)} for
+            each one under {money(itemCharge.everyPence)}, and {money(itemCharge.stepPence)} more
+            for every {money(itemCharge.everyPence)} of its shop price. It is always included in the
+            price we show or say, it is the same on every plan, and your receipt shows the shop
+            total, the item charges and delivery as separate lines. No single product can cost more
+            than {money(maximumProductPence)}.
           </li>
           <li>
             Delivery depends only on your plan and the value of your shopping at the shop&rsquo;s
             prices. If you pay as you go, it is {planDeliveryWords('payg')}. On {assistant}{' '}
             Membership it is {planDeliveryWords('membership')}; on {assistant} Plus or Family and
             Carer, {planDeliveryWords('plus')}. People an organisation looks after pay the
-            Membership delivery. There is no minimum spend on shopping and no extra charge at busy
-            times. Each monthly plan includes a number of your own orders each calendar month (UK
-            time):
+            Membership delivery. The smallest order is
+            {money(storeConfig.fees.minimumOrderPence)} of shopping at the prices we show, before
+            delivery, and we tell you before you pay if yours is smaller. There is no extra charge
+            at busy times. Each monthly plan includes a number of your own orders each calendar
+            month (UK time):
             {assistant} Membership, and people an organisation looks after,{' '}
             {planAllowanceWords('membership')}; {assistant} Plus {planAllowanceWords('plus')};{' '}
             {assistant} Family and Carer {planAllowanceWords('family')}. Cancelled and refunded
-            orders do not count. The extra delivery charge is shown and said before you say yes, and
-            is its own line on your receipt. Pay as you go has no allowance.{' '}
-            {money(runnerPaymentPence)} of every delivery goes to your Runner, or{' '}
-            {money(storeConfig.fees.largeOrderRunnerPaymentPence)} for an order of{' '}
-            {money(storeConfig.fees.largeOrderFromPence)} or more of shopping.
+            orders do not count. The extra brings your delivery up to the pay-as-you-go price, never
+            above it. It is shown and said before you say yes, and is its own line on your receipt.
+            Pay as you go has no allowance. Your Runner is paid {money(runnerPaymentPence)} for
+            every delivery, or {money(storeConfig.fees.largeOrderRunnerPaymentPence)} for an order
+            of {money(storeConfig.fees.largeOrderFromPence)} or more of shopping.
           </li>
           <li>
-            Restaurant, café and takeaway orders are priced on their own. Dishes are at the
-            restaurant&rsquo;s own shop price, with the same item charge on each dish. Instead of
-            delivery there is a flat restaurant fee of {money(restaurants.feePence)} an order,
-            whatever your plan, with no extra delivery charge; {money(runnerPaymentPence)} of it
-            goes to your Runner. For {money(restaurants.largeOrderFromPence)} of dishes or more the
-            restaurant fee is {money(restaurants.largeOrderFeePence)}, because your Runner is paid{' '}
-            {money(storeConfig.fees.largeOrderRunnerPaymentPence)}; we keep the same{' '}
-            {money(restaurants.ozisSharePence)} either way. The smallest restaurant order is{' '}
-            {money(restaurants.minimumOrderPence)} of dishes at the shop&rsquo;s prices, and we tell
-            you before you pay if yours is smaller. A restaurant order comes from one restaurant, on
-            its own: dishes cannot go in the same order as other shopping. Some restaurants give us
-            a better price than their shop price; we keep the difference. Those restaurants are
-            shown first, and we say so where they are listed. Some restaurants and shops have agreed
-            that we add a mark-up to their prices, which we keep:{' '}
+            Restaurant, café and takeaway orders are priced on their own. Dishes cost the price we
+            show, with no item charge. Instead of delivery there is a flat restaurant fee:{' '}
+            {money(restaurants.partnerFeePence)} from a partner restaurant, or{' '}
+            {money(restaurants.partnerMemberFeePence)} if you are on a monthly plan, and{' '}
+            {money(restaurants.feePence)} from any other restaurant. Your Runner is paid as for any
+            delivery. The smallest restaurant order is {money(restaurants.minimumOrderPence)} of
+            dishes, and we tell you before you pay if yours is smaller. A restaurant order comes
+            from one restaurant, on its own: dishes cannot go in the same order as other shopping.
+            Some restaurants give us a better price than their shop price; we keep the difference.
+            Those restaurants are shown first, and we say so where they are listed. Some restaurants
+            and shops have agreed that we add a mark-up to their prices, which we keep:{' '}
             {markupDisclosureWords(storeConfig.assistantName, 'food')} We say so next to their
             prices, and the price we show before you pay is the price you pay.
           </li>

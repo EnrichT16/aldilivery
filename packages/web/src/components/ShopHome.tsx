@@ -269,7 +269,7 @@ export function ShopHome({
                 </span>
                 <span className="font-bold leading-tight">{item.name}</span>
                 <span className="card-muted">
-                  about {money(shownPrice(item.estimatedPricePence))}
+                  about {money(shownPrice(item.estimatedPricePence, Boolean(item.restaurant)))}
                 </span>
                 <button
                   type="button"

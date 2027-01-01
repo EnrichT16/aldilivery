@@ -25,6 +25,7 @@ import { z } from 'zod';
 import {
   deliveryStepsWords,
   formatPence,
+  restaurantFeeWords,
   type AlertKind,
   type AlertWay,
   type StoreConfig,
@@ -508,7 +509,8 @@ export function serviceFacts(config: StoreConfig): string {
     `${config.productName} is a delivery service run across the UK, area by area, wherever it has Runners and shops: people say or type their shopping to ${config.assistantName}, its assistant, and a local Runner buys it at a supermarket or local shop on the list for the Shopper's area and brings it to the door.`,
     `${config.productName} is independent and has no partnership with, or endorsement from, any supermarket or shop chain yet.`,
     `Delivery on pay as you go: ${deliveryStepsWords('payg', fees, money)}. Membership is ${money(extras.membershipPence)} a month, with delivery at ${deliveryStepsWords('membership', fees, money)}. Plus is ${money(extras.plusPence)} a month, with delivery at ${deliveryStepsWords('plus', fees, money)}. Family and Carer is ${money(extras.familyPence)} a month for up to ${extras.familyMaximum} people, with the same delivery as Plus${extras.freeFirstMonth ? '. The first month of a plan is free' : ''}.`,
-    `Each product also carries a small item charge: ${money(charge.basePence)}, plus ${money(charge.stepPence)} for every ${money(charge.everyPence)} of its shop price. It pays for the service, not the Runner, and is always said before the Shopper agrees.`,
+    `The smallest order is ${money(fees.minimumOrderPence)} of shopping at the prices shown, before delivery. ${restaurantFeeWords(config.restaurants, money)}`,
+    `Each grocery or shop product also carries a small item charge: ${money(charge.basePence)}, plus ${money(charge.stepPence)} for every ${money(charge.everyPence)} of its shop price. It pays for the service, not the Runner, and is always said before the Shopper agrees.`,
     `A Runner is paid ${money(fees.runnerPaymentPence)} for a standard delivery, and ${money(fees.largeOrderRunnerPaymentPence)} for a big order (shop prices of ${money(fees.largeOrderFromPence)} or more, delivered whole). Tipping is not available.`,
     `It never brings alcohol, tobacco or vapes, medicines, or anything age restricted.`,
     `Orders are placed on the website${config.contact.telephoneIsPlaceholder ? '' : `, or by telephone on ${config.contact.telephonePlaceholder}`}, for as soon as possible or booked up to ${config.scheduled.maxDaysAhead} days ahead in a time window. Delivery times are never promised: usually the same day, and the order page shows a best guess. Payment is by card, by a payment link texted to the Shopper, or by bank transfer.`,
@@ -1872,9 +1874,7 @@ export function languageModel(
               // His answers are thought through (ruling 99): never the shallowest setting.
               output_config: { effort: 'medium' },
               tools: [
-                ...strictWithin(
-                  input.extra ? [...OWNER_TOOLS, ...OWNER_EXTRA_TOOLS] : OWNER_TOOLS,
-                ),
+                ...strictWithin(input.extra ? [...OWNER_TOOLS, ...OWNER_EXTRA_TOOLS] : OWNER_TOOLS),
                 WEB_SEARCH,
               ],
               tool_choice: { type: 'auto' },

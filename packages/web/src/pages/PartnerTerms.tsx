@@ -173,15 +173,17 @@ export function PartnerTerms({
           </li>
           <li>
             Shoppers pay a flat restaurant fee in place of delivery:{' '}
-            {money(storeConfig.restaurants.feePence)}, or{' '}
-            {money(storeConfig.restaurants.largeOrderFeePence)} for{' '}
-            {money(storeConfig.restaurants.largeOrderFromPence)} of dishes or more. It pays our
-            Runner and us, and never comes out of what you are paid.
+            {money(storeConfig.restaurants.partnerFeePence)} from a restaurant that gives us a
+            discount of {preferredDiscountPercent}% or more (
+            {money(storeConfig.restaurants.partnerMemberFeePence)} for Shoppers on a monthly plan),
+            and {money(storeConfig.restaurants.feePence)} from any other. We add no item charge to
+            your dishes. Together with any discount you agreed, the fee pays our Runner and us, and
+            never comes out of what you are paid.
           </li>
           <li>
             There are two levels, and the discount alone decides them. A restaurant with a discount
             of {preferredDiscountPercent}% or more is an {assistant} Preferred Partner; every other
-            restaurant is listed normally. Shoppers pay nothing more either way.
+            restaurant is listed normally. Shoppers pay less for delivery from a Preferred Partner.
           </li>
           <li>
             A Preferred Partner is listed first in its area and food type, on the lists, in search

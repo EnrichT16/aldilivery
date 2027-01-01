@@ -496,7 +496,14 @@ export interface AmbassadorEntry {
   id: string;
   ambassadorKind: ReferralKind;
   ambassadorId: string;
-  kind: 'share' | 'bonus' | 'deduction' | 'payment' | 'prize' | 'first-business-bonus';
+  kind:
+    | 'share'
+    | 'bonus'
+    | 'deduction'
+    | 'payment'
+    | 'prize'
+    | 'first-business-bonus'
+    | 'restaurant-bonus';
   partnerShopId: string | null;
   orderId: string | null;
   profitPence: number;

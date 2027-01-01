@@ -311,10 +311,7 @@
       "id": "staff-delivery-fee",
       "topic": "rules",
       "when": ["delivery fee", "how much is delivery"],
-      "replies": [
-        "Pay as you go, {paygDelivery}. Members {memberDelivery}; Plus and Family {plusDelivery}. Item charges on every product.",
-        "{smallFee}, {middleFee} or {fee} pay as you go; {memberFee} or {memberLargeFee} members; {plusFee} or {plusLargeFee} Plus, by the size of the shop."
-      ]
+      "replies": ["Pay as you go, {paygDelivery}. Members {memberDelivery}; Plus and Family {plusDelivery}. Item charges on every product, none on restaurant dishes.", "{smallFee} or {fee} pay as you go; {memberFee} or {memberLargeFee} members; {plusFee} or {plusLargeFee} Plus, by the size of the shop."]
     },
     {
       "id": "staff-runner-pay",

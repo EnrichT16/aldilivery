@@ -5,6 +5,11 @@
  * codebase: floats lose halfpennies, and a lost halfpenny in the wrong direction is a broken
  * promise to a Runner.
  *
+ * Prices changed again on 1 January 2027 (ruling 103, Anthony, docs/changes/price-model-2027.md):
+ * delivery is £6.99 up to £60 and £9.99 over, a grocery order is at least £20, and past a
+ * plan's allowance delivery is the normal pay-as-you-go price. The figures in the notes below
+ * are the ones of their own dates; today's are always the ones in config/store.json.
+ *
  * Pricing as ruled on 9 October 2026 (docs/BUILD_PROMPT.md, ruling 58), re-banded on
  * 16 October 2026 (ruling 63) and again on 20 October 2026 (ruling 73), every figure from
  * config/store.json:
@@ -111,6 +116,11 @@ export interface DeliveryFees {
    * and offered two deliveries.
    */
   readonly maximumOrderGoodsPence: number;
+  /**
+   * The smallest grocery or shop order (£20, ruling 103), on the prices the Shopper sees, item
+   * charges included. Checked when an order is sent, never when a basket is only priced.
+   */
+  readonly minimumOrderPence: number;
 }
 
 /**
@@ -306,6 +316,38 @@ export function deliveryBandFor(
   return band;
 }
 
+/**
+ * The most the extra charge past a plan's allowance may be on this much shopping (ruling 103):
+ * what brings the plan's delivery up to the pay-as-you-go price, and never a penny more.
+ */
+export function allowanceCapPence(
+  goodsPence: number,
+  plan: DeliveryPlan,
+  fees: Pick<DeliveryFees, 'delivery'>,
+): number {
+  const band = deliveryBandFor(goodsPence, fees);
+  return Math.max(0, band.payAsYouGoPence - bandPrice(band, plan));
+}
+
+/** Whether a grocery or shop basket is below the smallest order, on the prices the Shopper sees. */
+export function belowMinimumOrder(
+  pricing: Pick<BasketPricing, 'goodsPence' | 'itemChargesPence'>,
+  fees: Pick<DeliveryFees, 'minimumOrderPence'>,
+): boolean {
+  return pricing.goodsPence + pricing.itemChargesPence < fees.minimumOrderPence;
+}
+
+/** "The smallest order is £20 of shopping. Yours is £14.50, so please add £5.50 more." */
+export function minimumOrderWords(
+  pricing: Pick<BasketPricing, 'goodsPence' | 'itemChargesPence'>,
+  fees: Pick<DeliveryFees, 'minimumOrderPence'>,
+  formatMoney: (pence: number) => string,
+): string {
+  const shopping = pricing.goodsPence + pricing.itemChargesPence;
+  const least = formatMoney(fees.minimumOrderPence).replace(/\.00$/, '');
+  return `The smallest order is ${least} of shopping, before delivery. Yours is ${formatMoney(shopping)}, so please add ${formatMoney(fees.minimumOrderPence - shopping)} more.`;
+}
+
 /** What one plan pays in one band. */
 export function bandPrice(band: DeliveryBand, plan: DeliveryPlan): number {
   switch (plan) {
@@ -398,12 +440,13 @@ export function priceBasket(
   const goodsPence = lines.reduce((sum, line) => sum + line.shopPricePence * line.quantity, 0);
   const itemChargesPence = itemChargesForLines(lines, fees);
   const feePence = deliveryFeePence(goodsPence, plan, fees, carriedGoodsPence(lines));
+  const extraPence = Math.min(allowanceExtraPence, allowanceCapPence(goodsPence, plan, fees));
   return {
     goodsPence,
     itemChargesPence,
     feePence,
-    allowanceExtraPence,
-    totalPence: goodsPence + itemChargesPence + feePence + allowanceExtraPence,
+    allowanceExtraPence: extraPence,
+    totalPence: goodsPence + itemChargesPence + feePence + extraPence,
     plan,
   };
 }
@@ -487,10 +530,12 @@ export function allowanceWords(
   orderNumberThisMonth: number,
   allowance: OrderAllowance,
   formatMoney: (pence: number) => string,
+  /** The extra this basket really carries, once priced: it may be less (ruling 103). */
+  chargedPence?: number,
 ): string | null {
   const included = orderAllowanceFor(plan, allowance);
   if (included === null) return null;
-  const extra = allowanceExtraPence(plan, orderNumberThisMonth, allowance);
+  const extra = chargedPence ?? allowanceExtraPence(plan, orderNumberThisMonth, allowance);
   const includes =
     plan === 'family'
       ? `Your plan includes ${included} for each person`
@@ -657,7 +702,10 @@ export function priceBasketInParts(
       : deliveryFeePence(bin.goodsPence, plan, fees, bin.carriedPence);
     // A basket kept whole is one order of the month (ruling 73): any extra charge for the
     // allowance is on the first order only.
-    const partExtra = index === 0 ? allowanceExtraPence : 0;
+    const partExtra =
+      index === 0
+        ? Math.min(allowanceExtraPence, allowanceCapPence(bin.goodsPence, plan, fees))
+        : 0;
     return {
       part: index + 1,
       lines: bin.lines,

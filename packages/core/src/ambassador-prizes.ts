@@ -1,5 +1,5 @@
 /**
- * Top Ambassador of the month, and the first-business bonus (Anthony, 2 November 2026, ruling
+ * Top Ambassador of the month, and the bonuses for businesses (Anthony, 2 November 2026, ruling
  * 91). The pure sums and the words, for the server and the web app alike; every figure comes from
  * `ambassador` in config/store.json (Rule Nine). Both are paid only from money the Ambassadors'
  * businesses have already brought in: neither is ever paid before Ozi has been paid.
@@ -12,11 +12,12 @@
  * when Ozi's net income that month from every business brought in by Ambassadors reaches
  * `monthlyPrizeBarPence` (£125): `oziNetOnOrderPence` is that income on one order.
  *
- * The first-business bonus is once in an Ambassador's life: when their first confirmed business
- * has completed `firstBusinessBonusAfterOrders` (4) paid, non-refunded orders.
+ * The restaurant bonuses (ruling 103, 1 January 2027, in place of the £10 first-business bonus):
+ * for each restaurant they brought in, £5 once it has 5 paid, non-refunded orders and £15 more
+ * once it has 20 (`restaurantBonuses`).
  */
 
-import type { AmbassadorSettings } from './referrals.js';
+import type { AmbassadorSettings, RestaurantBonus } from './referrals.js';
 import { rewardWords } from './referrals.js';
 
 /** "2026-11": the calendar month a moment falls in, in UK time (Europe/London). */
@@ -137,8 +138,11 @@ export interface OrderTake {
  * processor's cost, the Ambassador shares on the order and anything refunded. Never below nothing.
  */
 export function oziNetOnOrderPence(take: OrderTake): number {
+  // A partner restaurant's fee (£3.99) is less than the Runner's pay: the difference comes out of
+  // the discount it gives (ruling 103), so it counts here and is never hidden.
   const income =
-    Math.max(0, take.feePence - take.runnerPaymentPence) +
+    take.feePence -
+    take.runnerPaymentPence +
     Math.max(0, take.allowanceExtraPence) +
     Math.max(0, take.itemChargesPence) +
     Math.max(0, take.markupPence) +
@@ -150,12 +154,12 @@ export function oziNetOnOrderPence(take: OrderTake): number {
   return Math.max(0, income - costs);
 }
 
-/** Whether the first-business bonus is due: the business has completed enough orders. */
-export function firstBusinessBonusDue(
+/** The bonuses a restaurant with this many paid orders has earned its Ambassador, in order. */
+export function restaurantBonusesDue(
   paidOrders: number,
-  settings: Pick<AmbassadorSettings, 'firstBusinessBonusAfterOrders'>,
-): boolean {
-  return paidOrders >= settings.firstBusinessBonusAfterOrders;
+  settings: Pick<AmbassadorSettings, 'restaurantBonuses'>,
+): RestaurantBonus[] {
+  return settings.restaurantBonuses.filter((bonus) => paidOrders >= bonus.afterOrders);
 }
 
 /* ------------------------------------------------------------------ the words */
@@ -193,21 +197,38 @@ export function lastMonthPrizeWords(
   return `Last month's Top Ambassador: ${decision.winnerFirstName}, who won ${rewardWords(settings.monthlyPrizePence, symbol)}.`;
 }
 
-/** "Your first business has completed 2 of 4 orders. At 4, you earn a £10 one-off bonus." */
-export function firstBusinessBonusWords(
-  state: { hasBusiness: boolean; paidOrders: number; credited: boolean },
-  settings: Pick<AmbassadorSettings, 'firstBusinessBonusPence' | 'firstBusinessBonusAfterOrders'>,
+/** "£5 once it has 5 paid orders, and £15 more once it has 20", for the terms and the screens. */
+export function restaurantBonusesWords(
+  settings: Pick<AmbassadorSettings, 'restaurantBonuses'>,
   symbol = '£',
 ): string {
-  const bonus = rewardWords(settings.firstBusinessBonusPence, symbol);
-  const needed = settings.firstBusinessBonusAfterOrders;
-  if (state.credited) {
-    return `You earned your ${bonus} one-off bonus when your first business completed ${needed} orders.`;
+  return settings.restaurantBonuses
+    .map((bonus, index) =>
+      index === 0
+        ? `${rewardWords(bonus.pence, symbol)} once it has ${bonus.afterOrders} paid orders`
+        : `${rewardWords(bonus.pence, symbol)} more once it has ${bonus.afterOrders}`,
+    )
+    .join(', and ');
+}
+
+/** "Mama's Kitchen has 3 of 5 paid orders. At 5, you earn £5." Every restaurant's progress. */
+export function restaurantBonusProgressWords(
+  restaurants: ReadonlyArray<{ readonly name: string; readonly paidOrders: number }>,
+  settings: Pick<AmbassadorSettings, 'restaurantBonuses'>,
+  symbol = '£',
+): string {
+  if (settings.restaurantBonuses.length === 0) return '';
+  if (restaurants.length === 0) {
+    return `For each restaurant you bring in, you earn ${restaurantBonusesWords(settings, symbol)}.`;
   }
-  if (!state.hasBusiness) {
-    return `When your first confirmed business completes ${needed} orders, you earn a ${bonus} one-off bonus.`;
-  }
-  return `Your first business has completed ${Math.min(state.paidOrders, needed)} of ${needed} orders. At ${needed}, you earn a ${bonus} one-off bonus.`;
+  return restaurants
+    .map(({ name, paidOrders }) => {
+      const next = settings.restaurantBonuses.find((bonus) => bonus.afterOrders > paidOrders);
+      return next
+        ? `${name} has ${paidOrders} of ${next.afterOrders} paid orders. At ${next.afterOrders}, you earn ${rewardWords(next.pence, symbol)}.`
+        : `${name} has earned you every bonus.`;
+    })
+    .join(' ');
 }
 
 /** The clause of the Ambassador terms on the prize and the bonus, from the figures. */
@@ -219,8 +240,7 @@ export function prizeTermsWords(
     | 'monthlyPrizeBarPence'
     | 'monthlyPrizeFromMonth'
     | 'monthlyPrizeUntilMonth'
-    | 'firstBusinessBonusPence'
-    | 'firstBusinessBonusAfterOrders'
+    | 'restaurantBonuses'
   >,
   symbol = '£',
 ): { prize: string; bonus: string } {
@@ -228,6 +248,6 @@ export function prizeTermsWords(
   const bar = rewardWords(settings.monthlyPrizeBarPence, symbol);
   return {
     prize: `From ${monthWords(settings.monthlyPrizeFromMonth)} to ${monthWords(settings.monthlyPrizeUntilMonth)}, the Ambassador who brings in the most confirmed, ordering businesses in a calendar month wins ${prize}, with at least ${settings.monthlyPrizeMinimumBusinesses} such businesses; a tie goes to whoever got there first. The prize is paid only in a month when our net income from the businesses Ambassadors have brought in is at least ${bar}. A month below that pays no prize. The winner is announced by first name on every Ambassador's dashboard on the 1st of the next month, and the prize is held and paid as earnings are.`,
-    bonus: `Once, when the first business you introduced and that confirmed you has completed ${settings.firstBusinessBonusAfterOrders} paid orders that were not refunded, you earn a one-off ${rewardWords(settings.firstBusinessBonusPence, symbol)}, held and paid as earnings are.`,
+    bonus: `For each restaurant, café or takeaway you introduced and that confirmed you, you earn ${restaurantBonusesWords(settings, symbol)}. Orders that were refunded do not count, and the bonuses are held and paid as earnings are.`,
   };
 }

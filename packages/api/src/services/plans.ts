@@ -206,6 +206,8 @@ export interface AllowanceStanding {
   extraPence: number;
   /** What the Shopper is told before the yes, or null when there is nothing to say. */
   words: string | null;
+  /** The same, for the extra a priced basket really carries, which may be less (ruling 103). */
+  wordsFor: (chargedPence: number) => string | null;
 }
 
 /** The monthly allowance for this Shopper's next order (ruling 73), with the words to say. */
@@ -227,6 +229,7 @@ export async function allowanceFor(
     included: orderAllowanceFor(plan, allowance),
     extraPence: allowanceExtraPence(plan, orderNumber, allowance),
     words: allowanceWords(plan, orderNumber, allowance, money),
+    wordsFor: (chargedPence) => allowanceWords(plan, orderNumber, allowance, money, chargedPence),
   };
 }
 

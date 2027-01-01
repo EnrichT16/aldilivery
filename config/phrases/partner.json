@@ -3932,9 +3932,7 @@
       "id": "partner-ambassador",
       "topic": "sharing",
       "when": ["can i introduce another business", "ozi ambassador", "earn for introducing shops"],
-      "replies": [
-        "Yes, as an {assistant} Ambassador. Choose it on your dashboard. You earn a small share of what we keep, {ambassadorShare} on a restaurant's and {ambassadorGroceryShare} on a shop's, on another business's orders for {ambassadorMonths} months. You cannot introduce your own business."
-      ]
+      "replies": ["Yes, as an {assistant} Ambassador. Choose it on your dashboard. You earn {ambassadorShare} of what a restaurant gives us on its orders, for {ambassadorMonths} months, and a bonus for each. You cannot introduce your own business."]
     },
     {
       "id": "partner-preferred-partner",

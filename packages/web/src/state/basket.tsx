@@ -4,7 +4,10 @@ import {
   allowanceExtraPence,
   allowanceWords,
   deliveryFeePence,
+  allowanceCapPence,
+  belowMinimumOrder,
   itemChargesForLines,
+  minimumOrderWords,
   priceBasketInParts,
   formatPence,
   productAllowed,
@@ -67,10 +70,10 @@ interface BasketValue {
    * A restaurant order (Anthony, 30 October 2026): the restaurant it is from, when every dish is
    * from that one restaurant. Its pricing is the flat restaurant fee in place of delivery.
    */
-  restaurant: { shopId: string; name: string; markedUp?: boolean } | null;
+  restaurant: { shopId: string; name: string; markedUp?: boolean; partner?: boolean } | null;
   /**
    * What stops the order being sent, in plain words, or null: restaurant dishes mixed with other
-   * shopping or another restaurant's, or a restaurant basket below the smallest order. Shown on
+   * shopping or another restaurant's, or a basket below the smallest order, a restaurant's or (ruling 103) of groceries. Shown on
    * the screen and said by Ozi.
    */
   restaurantProblem: string | null;
@@ -99,13 +102,6 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
     allowancePlan,
     orderNumber,
     storeConfig.fees.delivery.allowance,
-  );
-  const allowanceText = useMemo(
-    () =>
-      allowanceWords(allowancePlan, orderNumber, storeConfig.fees.delivery.allowance, (pence) =>
-        formatPence(pence, storeConfig.store.currencySymbol),
-      ),
-    [allowancePlan, orderNumber],
   );
 
   const add = useCallback((item: CatalogueItem): boolean => {
@@ -164,6 +160,7 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
     restaurants.some((ref) => ref === null || ref.shopId !== firstRestaurant?.shopId);
   const restaurantId = !mixed && firstRestaurant ? firstRestaurant.shopId : null;
   const restaurantName = !mixed && firstRestaurant ? firstRestaurant.name : null;
+  const restaurantPartner = !mixed && firstRestaurant ? firstRestaurant.partner === true : false;
   const restaurantMarkedUp = !mixed && firstRestaurant ? firstRestaurant.markedUp === true : false;
 
   const priced = useMemo<BasketPricing & { parts?: readonly BasketPartPricing[] }>(() => {
@@ -171,8 +168,8 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
       (sum, line) => sum + line.item.estimatedPricePence * line.quantity,
       0,
     );
-    // An empty basket has no fee to show. Rule Four means there is no minimum, so a basket
-    // of one penny is priced exactly like any other.
+    // An empty basket has no fee to show. A small basket is priced exactly like any other; the
+    // smallest order is said beside it, and only stops it being sent (ruling 103).
     if (lines.length === 0) {
       return {
         goodsPence: 0,
@@ -191,17 +188,16 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
       })),
       storeConfig.fees,
     );
-    // A restaurant order: dishes at shop prices, the item charges, and the flat restaurant fee
-    // in place of delivery, on every plan, with no extra delivery charge. One Runner always.
+    // A restaurant order (ruling 103): dishes at the prices shown, no item charge, and the flat
+    // restaurant fee in place of delivery, with no extra delivery charge. One Runner always.
     if (restaurantId !== null) {
-      // £14 from £120 of dishes, whose Runner is paid £7 (Anthony, 30 October 2026).
-      const feePence = restaurantFeePence(storeConfig.restaurants, goodsPence);
+      const feePence = restaurantFeePence(storeConfig.restaurants, restaurantPartner, plan);
       return {
         goodsPence,
-        itemChargesPence,
+        itemChargesPence: 0,
         feePence,
         allowanceExtraPence: 0,
-        totalPence: goodsPence + itemChargesPence + feePence,
+        totalPence: goodsPence + feePence,
         plan,
       };
     }
@@ -237,21 +233,40 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
       plan,
       storeConfig.fees,
     );
+    const charged = Math.min(
+      extraPence,
+      allowanceCapPence(
+        Math.min(goodsPence, storeConfig.fees.maximumOrderGoodsPence),
+        plan,
+        storeConfig.fees,
+      ),
+    );
     return {
       goodsPence,
       itemChargesPence,
       feePence,
-      allowanceExtraPence: extraPence,
-      totalPence: goodsPence + itemChargesPence + feePence + extraPence,
+      allowanceExtraPence: charged,
+      totalPence: goodsPence + itemChargesPence + feePence + charged,
       plan,
     };
-  }, [lines, plan, extraPence, restaurantId]);
+  }, [lines, plan, extraPence, restaurantId, restaurantPartner]);
 
   const pricing = useMemo<BasketPricing>(() => {
     const { parts: _parts, ...rest } = priced;
     return rest;
   }, [priced]);
   const parts = useMemo(() => priced.parts ?? [], [priced]);
+  const allowanceText = useMemo(
+    () =>
+      allowanceWords(
+        allowancePlan,
+        orderNumber,
+        storeConfig.fees.delivery.allowance,
+        (pence) => formatPence(pence, storeConfig.store.currencySymbol),
+        pricing.allowanceExtraPence,
+      ),
+    [allowancePlan, orderNumber, pricing.allowanceExtraPence],
+  );
   // A restaurant order is one Runner's: over what one order carries, it cannot go as it is.
   const overMaximum =
     pricing.goodsPence >
@@ -265,13 +280,22 @@ export function BasketProvider({ children }: { children: ReactNode }): JSX.Eleme
       ? restaurantMinimumWords(storeConfig.restaurants, (pence) =>
           formatPence(pence, storeConfig.store.currencySymbol),
         )
-      : null;
+      : restaurantId === null && lines.length > 0 && belowMinimumOrder(pricing, storeConfig.fees)
+        ? minimumOrderWords(pricing, storeConfig.fees, (pence) =>
+            formatPence(pence, storeConfig.store.currencySymbol),
+          )
+        : null;
   const restaurantRef = useMemo(
     () =>
       restaurantId !== null && restaurantName !== null
-        ? { shopId: restaurantId, name: restaurantName, markedUp: restaurantMarkedUp }
+        ? {
+            shopId: restaurantId,
+            name: restaurantName,
+            markedUp: restaurantMarkedUp,
+            partner: restaurantPartner,
+          }
         : null,
-    [restaurantId, restaurantName, restaurantMarkedUp],
+    [restaurantId, restaurantName, restaurantMarkedUp, restaurantPartner],
   );
 
   const value = useMemo<BasketValue>(
