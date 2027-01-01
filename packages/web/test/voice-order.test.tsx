@@ -369,7 +369,7 @@ describe('ordering by voice alone', () => {
         confirmed: true,
         channel: 'voice',
         addressConfirmed: true,
-        agreedTotalPence: 1869,
+        agreedTotalPence: 1469,
         statement:
           'Shall I send your order and pay now, charging about £14.69 to your card ending 4242? You pay what the till says.',
       },

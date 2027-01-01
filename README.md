@@ -110,13 +110,15 @@ than run without a database or without its Stripe keys.
 
 ## The fee
 
-From 9 October 2026 (docs/BUILD_PROMPT.md, ruling 58; RULES.md, Rule Three as amended), with the
-delivery bands of 16 October 2026 (ruling 63): every product carries an item charge of 50p, plus
-50p for every whole £6 of its shop price, always included in the price shown; delivery is priced
-by the value of the shopping, in bands from `fees.delivery.bands`: pay as you go £7.99 up to £30,
-£9.99 up to £60 and £13.50 over; Ozi Membership (£10 a month) £5.99 up to £60 and £9.99 over; Ozi
-Plus (£15) or Ozi Family and Carer (£20) £3.99 up to £60 and £7.99 over; no product over £60; one
-order carries up to £150 of shopping. The first month of membership is free. No surge pricing, no small order fee, no
-minimum spend. The Runner gets £5 of every delivery, untouched. Every figure is in
+From 1 January 2027 (docs/changes/price-model-2027.md, ruling 107; RULES.md, Rules Three and Four
+as amended): every grocery and shop product carries an item charge of 50p, plus 50p for every
+whole £6 of its shop price, always included in the price shown; delivery is priced by the value of
+the shopping, from `fees.delivery.bands`: pay as you go £6.99 up to £60 and £9.99 over; Ozi
+Membership (£4.99 a month) £5.49 up to £60 and £9.99 over; Ozi Plus (£15) or Ozi Family and Carer
+(£20) £5.49 up to £60 and £8.99 over. A takeaway is the price shown plus £3.99 from a partner
+restaurant (£2.99 on a monthly plan), or £6.99 from any other, with no item charge. The smallest
+order is £20 of shopping, or £12 of dishes; no product over £60; one order carries up to £150 of
+shopping. The first month of membership is free. No surge pricing and no small order fee. The Runner is
+paid £5 for every delivery, untouched. Every figure is in
 config/store.json, proved one penny at a time in `packages/core/test/fees.test.ts`. The other services' prices in
 Section B are still to be built.

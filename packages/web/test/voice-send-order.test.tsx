@@ -148,7 +148,7 @@ describe('"send my order" by voice', () => {
     expect(sent.find((r) => r.method === 'POST' && r.path === '/orders')?.body).toMatchObject({
       lines: [{ catalogueItemId: 'item-bananas', quantity: 3 }],
       deliveryAddress: FAKE_SHOPPER.deliveryAddress,
-      confirmation: { channel: 'voice', addressConfirmed: true, agreedTotalPence: 1309 },
+      confirmation: { channel: 'voice', addressConfirmed: true, agreedTotalPence: 909 },
     });
     expect(await screen.findByRole('heading', { name: 'Your order' })).toBeInTheDocument();
   });

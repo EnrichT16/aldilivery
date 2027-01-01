@@ -29,6 +29,7 @@ let milk: string;
 beforeEach(async () => {
   harness = await buildTestApp(new Date('2027-01-01T10:00:00.000Z'), {
     minimumOrder: true,
+    sendText: async () => {},
     env: { primaryOrigin: ORIGIN, twilioAuthToken: TOKEN },
   });
   milk = (await seedCatalogue(harness.repository)).milk;
@@ -121,7 +122,12 @@ describe('the £20 smallest grocery order', () => {
     const set = await harness.repository.sets.create({
       ...rest,
       name: 'Just milk',
-      items: items.map(() => ({ catalogueItemId: milk, quantity: 2 })),
+      items: items.map((item) => ({
+        name: item.name,
+        estimatedPricePence: item.estimatedPricePence,
+        catalogueItemId: item.catalogueItemId,
+        quantity: 2,
+      })),
     });
     await harness.repository.sets.update(allowed.id, { active: false });
     const fires = (await harness.repository.sets.findById(set.id))!.nextFireAt;
