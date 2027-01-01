@@ -20,6 +20,13 @@ export interface AreaSettings {
   readonly names: Readonly<Record<string, string>>;
   /** Areas run as one: "London" is E, EC, N, NW, SE, SW, W and WC. The key is the area's code. */
   readonly groups: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The post town of a postcode district: "ME7" is "Gillingham, Medway" (Anthony, 1 January 2027).
+   * Shown at the top of the shop. A district missing here has no town, and nothing is said.
+   */
+  readonly towns: Readonly<Record<string, string>>;
+  /** How the town is said: "You are in {town}." */
+  readonly townWords: string;
   /** What a Shopper who asks whether we deliver in an area is told. {area} is its name. */
   readonly openWords: string;
   /**
@@ -82,6 +89,19 @@ export function areaOf(text: string, settings: Pick<AreaSettings, 'groups'>): st
     if (members.includes(letters)) return group;
   }
   return letters;
+}
+
+/**
+ * "You are in Gillingham, Medway.", from the postcode in a saved address, or null when it has none
+ * or its town is not known. Only the address the Shopper saved is read, never where their phone is.
+ */
+export function townWords(
+  address: string,
+  settings: Pick<AreaSettings, 'towns' | 'townWords'>,
+): string | null {
+  const district = postcodeIn(address).split(' ')[0] ?? '';
+  const town = settings.towns[district];
+  return town ? settings.townWords.replace('{town}', town) : null;
 }
 
 /** What an area is called: its configured name, or its letters when it has none. */

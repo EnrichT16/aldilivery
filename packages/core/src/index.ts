@@ -178,7 +178,14 @@ export {
   type HeardBrowse,
 } from './browse.js';
 
-export { areaName, areaOf, postcodeIn, tidyPostcode, type AreaSettings } from './areas.js';
+export {
+  areaName,
+  areaOf,
+  postcodeIn,
+  tidyPostcode,
+  townWords,
+  type AreaSettings,
+} from './areas.js';
 
 export {
   PARTNER_KINDS,

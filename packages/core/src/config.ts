@@ -1728,9 +1728,21 @@ function parseAreas(raw: Unknown): AreaSettings {
     }
     groups[group] = letters;
   }
+  const townsRaw = raw['towns'] === undefined ? {} : object(raw['towns'], 'areas.towns');
+  const towns: Record<string, string> = {};
+  for (const [district, town] of Object.entries(townsRaw)) {
+    if (!/^[A-Z]{1,2}\d[A-Z\d]?$/.test(district)) {
+      throw new StoreConfigError(
+        `areas.towns has "${district}", which is not a postcode district such as ME7.`,
+      );
+    }
+    towns[district] = str(town, `areas.towns.${district}`).trim();
+  }
   return {
     names,
     groups,
+    towns,
+    townWords: str(raw['townWords'] ?? 'You are in {town}.', 'areas.townWords'),
     openWords: str(
       raw['openWords'] ?? 'Yes, we deliver in {area}. You can order now.',
       'areas.openWords',
