@@ -7,13 +7,18 @@ import { money, planAllowanceWords, planDeliveryWords } from '../lib/money';
  * The third door: for someone who has not decided yet.
  *
  * Everything on this page is a plain answer to a question somebody would actually ask. The
- * prices are those of ruling 58 (9 October 2026) and ruling 63 (16 October 2026), all from
- * config/store.json.
+ * prices are those of ruling 58 (9 October 2026) as changed since, last by ruling 107
+ * (1 January 2027), all from config/store.json.
  */
 export function JustLooking(): JSX.Element {
-  const { itemCharge, maximumOrderGoodsPence, maximumProductPence, runnerPaymentPence } =
-    storeConfig.fees;
-  const { extras, assistantName } = storeConfig;
+  const {
+    itemCharge,
+    maximumOrderGoodsPence,
+    maximumProductPence,
+    minimumOrderPence,
+    runnerPaymentPence,
+  } = storeConfig.fees;
+  const { extras, assistantName, restaurants } = storeConfig;
 
   return (
     <div className="space-y-8">
@@ -38,10 +43,11 @@ export function JustLooking(): JSX.Element {
           The prices
         </h2>
         <p className="m-0 max-w-xl">
-          Every product has a small item charge, already included in the price we show and say:{' '}
-          {money(itemCharge.basePence)} for anything under {money(itemCharge.everyPence)}, and{' '}
-          {money(itemCharge.stepPence)} more for every {money(itemCharge.everyPence)} of its shop
-          price. No single product can cost more than {money(maximumProductPence)}.
+          Every grocery and shop product has a small item charge, already included in the price we
+          show and say: {money(itemCharge.basePence)} for anything under{' '}
+          {money(itemCharge.everyPence)}, and {money(itemCharge.stepPence)} more for every{' '}
+          {money(itemCharge.everyPence)} of its shop price. No single product can cost more than{' '}
+          {money(maximumProductPence)}.
         </p>
         <p className="m-0 max-w-xl">
           Delivery depends on your plan and the value of your shopping at the shop&rsquo;s prices.
@@ -55,6 +61,12 @@ export function JustLooking(): JSX.Element {
           Friday.
         </p>
         <p className="m-0 max-w-xl">
+          Takeaway dishes cost the price shown, with no item charge. In place of delivery it is{' '}
+          {money(restaurants.partnerFeePence)} from a partner restaurant (
+          {money(restaurants.partnerMemberFeePence)} on a monthly plan), and{' '}
+          {money(restaurants.feePence)} from any other.
+        </p>
+        <p className="m-0 max-w-xl">
           One order carries up to {money(maximumOrderGoodsPence)} of shopping. If you need more than
           that, you can keep everything and a second Runner brings the rest, for an extra{' '}
           {money(storeConfig.fees.extraRunnerDeliveryPence)} delivery, taken only when they collect
@@ -62,9 +74,9 @@ export function JustLooking(): JSX.Element {
         </p>
 
         <p className="m-0 max-w-xl">
-          {money(runnerPaymentPence)} of every delivery goes to the Runner who does your shopping,
-          whatever the order, and {money(storeConfig.fees.largeOrderRunnerPaymentPence)} for an
-          order of {money(storeConfig.fees.largeOrderFromPence)} or more.
+          Your Runner is paid {money(runnerPaymentPence)} for every delivery, whatever the order,
+          and {money(storeConfig.fees.largeOrderRunnerPaymentPence)} for an order of{' '}
+          {money(storeConfig.fees.largeOrderFromPence)} or more.
         </p>
       </section>
 
@@ -74,7 +86,12 @@ export function JustLooking(): JSX.Element {
         </h2>
         <ul className="m-0 ps-6 space-y-2">
           <li>We ask you once, clearly, before we take any payment.</li>
-          <li>No surge pricing, no small order fee, and no smallest order.</li>
+          <li>No surge pricing, and no small order fee.</li>
+          <li>
+            The smallest order is {money(minimumOrderPence)} of shopping, or{' '}
+            {money(restaurants.minimumOrderPence)} of dishes from a restaurant. We tell you before
+            you pay, and how much more to add.
+          </li>
           <li>
             If you set up a regular order, we tell you{' '}
             {storeConfig.recurringOrders.noticeMinutesBefore} minutes beforehand and you can stop it

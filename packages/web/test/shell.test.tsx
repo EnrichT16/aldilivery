@@ -392,10 +392,12 @@ describe('the basket', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('says the fee is the only one, and that there is no smallest order', async () => {
+  it('says what is in the prices, and the smallest order', async () => {
     await addTwoThings();
     expect(screen.getByText(/already includes its item charge/)).toBeInTheDocument();
-    expect(screen.getByText(/no smallest order/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/The smallest order is .* of shopping, before delivery/),
+    ).toBeInTheDocument();
   });
 
   it('does not confirm anything by itself: the only way on is a link', async () => {
@@ -527,8 +529,8 @@ describe('the confirmation screen', () => {
         /Your shopping, about £1\.75, with the item charges included: £1\.25 at the shop/,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Delivery, £10\.99\.$/)).toBeInTheDocument();
-    expect(screen.getByText(/Altogether, about £12\.74\./)).toBeInTheDocument();
+    expect(screen.getByText(/^Delivery, £6\.99\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/Altogether, about £8\.74\./)).toBeInTheDocument();
   });
 
   it('shows and puts in the words agreed the extra delivery charge past the monthly allowance (ruling 73)', async () => {
@@ -537,7 +539,7 @@ describe('the confirmation screen', () => {
         ...FAKE_SHOPPER,
         deliveryPlan: 'membership',
         allowancePlan: 'membership',
-        ordersThisMonth: 5,
+        ordersThisMonth: 6,
       },
       paymentMethods: [FAKE_CARD],
     });
@@ -549,17 +551,17 @@ describe('the confirmation screen', () => {
     await user.click(screen.getByRole('button', { name: /Add Semi skimmed milk/ }));
     await user.click(screen.getByRole('link', { name: 'Basket' }));
     await user.click(screen.getByRole('link', { name: 'Check and send my order' }));
-    expect(screen.getByText(/^Delivery, £7\.99\.$/)).toBeInTheDocument();
-    expect(screen.getByText(/^Extra delivery charge, £5\.99\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Delivery, £5\.49\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Extra delivery charge, £1\.50\.$/)).toBeInTheDocument();
     expect(
       screen.getByText(
-        'This is your 6th order this month. Your plan includes 5, so this one has an extra £5.99 delivery charge.',
+        'This is your 7th order this month. Your plan includes 6, so this one has an extra £1.50 delivery charge.',
       ),
     ).toBeInTheDocument();
-    // £1.25 + 50p + £7.99 + £5.99.
-    expect(screen.getByText(/Altogether, about £15\.73\./)).toBeInTheDocument();
+    // £1.25 + 50p + £5.49 + £1.50.
+    expect(screen.getByText(/Altogether, about £8\.74\./)).toBeInTheDocument();
     expect(
-      screen.getByText(/and delivery £7\.99, and an extra delivery charge of £5\.99\./),
+      screen.getByText(/and delivery £5\.49, and an extra delivery charge of £1\.50\./),
     ).toBeInTheDocument();
   });
 });

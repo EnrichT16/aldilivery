@@ -62,8 +62,8 @@ interface BasketValue {
   itemCount: number;
   /**
    * The monthly order allowance (ruling 73): what the Shopper is told about this order before
-   * the yes ("This is your 6th order this month. Your plan includes 5, so this one has an extra
-   * £5.99 delivery charge."), or null when there is nothing to say.
+   * the yes ("This is your 7th order this month. Your plan includes 6, so this one has an extra
+   * £1.50 delivery charge."), or null when there is nothing to say.
    */
   allowanceWords: string | null;
   /**
@@ -73,8 +73,8 @@ interface BasketValue {
   restaurant: { shopId: string; name: string; markedUp?: boolean; partner?: boolean } | null;
   /**
    * What stops the order being sent, in plain words, or null: restaurant dishes mixed with other
-   * shopping or another restaurant's, or a basket below the smallest order, a restaurant's or (ruling 107) of groceries. Shown on
-   * the screen and said by Ozi.
+   * shopping or another restaurant's, or a basket below the smallest order, a restaurant's or
+   * (ruling 107) a grocery one. Shown on the screen and said by Ozi.
    */
   restaurantProblem: string | null;
 }

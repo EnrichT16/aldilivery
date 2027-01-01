@@ -278,7 +278,7 @@ export function fillIn(
     // below the dearest (up to {largeUpTo}) and {fee} the dearest, over {largeUpTo}. Members pay
     // {memberFee} up to {largeUpTo} and {memberLargeFee} over; Plus and Family and Carer {plusFee}
     // and {plusLargeFee}. {paygDelivery}, {memberDelivery} and {plusDelivery} say a whole plan's
-    // prices in one phrase: "£10.99 for shopping up to £30.00, £12.99 up to £60.00, and £14.99
+    // prices in one phrase: "£6.99 for shopping up to £60.00, and £9.99
     // over £60.00".
     fee: money(paygSteps[paygSteps.length - 1]!.pence),
     smallFee: money(paygSteps[0]!.pence),

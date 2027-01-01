@@ -210,27 +210,22 @@ export function Basket(): JSX.Element {
                 {money(pricing.goodsPence + pricing.itemChargesPence)}
               </td>
             </tr>
-            {!restaurant && <></>}
-            <tr>
-              <th scope="row" className="text-left font-normal py-2">
-                {restaurant ? 'Your dishes, about' : 'Your shopping, with item charges, about'}
-              </th>
-              <td className="text-right py-2">
-                {money(pricing.goodsPence + pricing.itemChargesPence)}
-              </td>
-            </tr>
-            <tr>
-              <th scope="row" className="text-left font-normal py-2 ps-6 card-muted">
-                At the shop&rsquo;s prices
-              </th>
-              <td className="text-right py-2">{money(pricing.goodsPence)}</td>
-            </tr>
-            <tr>
-              <th scope="row" className="text-left font-normal py-2 ps-6 card-muted">
-                Item charges
-              </th>
-              <td className="text-right py-2">{money(pricing.itemChargesPence)}</td>
-            </tr>
+            {!restaurant && (
+              <>
+                <tr>
+                  <th scope="row" className="text-left font-normal py-2 ps-6 card-muted">
+                    At the shop&rsquo;s prices
+                  </th>
+                  <td className="text-right py-2">{money(pricing.goodsPence)}</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="text-left font-normal py-2 ps-6 card-muted">
+                    Item charges
+                  </th>
+                  <td className="text-right py-2">{money(pricing.itemChargesPence)}</td>
+                </tr>
+              </>
+            )}
             <tr>
               <th scope="row" className="text-left font-normal py-2">
                 {restaurant ? 'Restaurant fee, in place of delivery' : 'Delivery'}

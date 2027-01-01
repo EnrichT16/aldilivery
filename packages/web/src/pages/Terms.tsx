@@ -89,11 +89,10 @@ export function Terms(): JSX.Element {
             prices. If you pay as you go, it is {planDeliveryWords('payg')}. On {assistant}{' '}
             Membership it is {planDeliveryWords('membership')}; on {assistant} Plus or Family and
             Carer, {planDeliveryWords('plus')}. People an organisation looks after pay the
-            Membership delivery. The smallest order is
-            {money(storeConfig.fees.minimumOrderPence)} of shopping at the prices we show, before
-            delivery, and we tell you before you pay if yours is smaller. There is no extra charge
-            at busy times. Each monthly plan includes a number of your own orders each calendar
-            month (UK time):
+            Membership delivery. The smallest order is {money(storeConfig.fees.minimumOrderPence)}{' '}
+            of shopping at the prices we show, before delivery, and we tell you before you pay if
+            yours is smaller. There is no extra charge at busy times. Each monthly plan includes a
+            number of your own orders each calendar month (UK time):
             {assistant} Membership, and people an organisation looks after,{' '}
             {planAllowanceWords('membership')}; {assistant} Plus {planAllowanceWords('plus')};{' '}
             {assistant} Family and Carer {planAllowanceWords('family')}. Cancelled and refunded

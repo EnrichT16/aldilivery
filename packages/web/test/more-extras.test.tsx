@@ -245,7 +245,7 @@ describe('the plans', () => {
     const user = userEvent.setup({ delay: null });
     renderAt('/plus');
     expect(
-      await screen.findByRole('heading', { name: 'Ozi Membership: £10.00 a month' }),
+      await screen.findByRole('heading', { name: 'Ozi Membership: £4.99 a month' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Ozi Plus: £15.00 a month' })).toBeInTheDocument();
     expect(

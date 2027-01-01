@@ -137,7 +137,7 @@ describe('a partner’s page', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Till prices|no mark-up/)).toBeNull();
     const lowest = deliveryPriceRange(storeConfig.fees).lowestPence;
-    expect(lowest).toBe(699);
+    expect(lowest).toBe(549);
     expect(screen.getByText(`Delivery from ${money(lowest)}`)).toBeInTheDocument();
     expect(screen.getByText("Ozi Shoppers' Shop of the Month, September 2026")).toBeInTheDocument();
     expect(screen.getByText('Reviewers earn points for any honest rating.')).toBeInTheDocument();

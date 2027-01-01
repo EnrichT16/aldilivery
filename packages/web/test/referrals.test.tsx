@@ -295,20 +295,23 @@ describe('the Ozi Ambassador terms page', () => {
     const text = container.textContent ?? '';
     expect(text).toMatch(/not our employee, worker or\s+agent/);
     expect(text).toMatch(/A share of what we keep/);
-    expect(text).toMatch(/2% of the mark-up we keep/);
-    expect(text).toMatch(/2% of the discount we keep/);
-    expect(text).toMatch(/Never the item charges or the restaurant fee/);
+    // Ruling 107: 5% for six months, 7% for twelve from the tenth business.
+    expect(text).toMatch(
+      /5% for 6 months from the day we approve each business, then 7% for 12 months once you have brought in 10 businesses/,
+    );
+    expect(text).toMatch(/gives us £4\.00, and 5% of that is £0\.20/);
+    expect(text).toMatch(/Never a share of the restaurant fee/);
     expect(text).toMatch(
       /1% of the item charges on its things, and 1% of any mark-up and 1% of any discount/,
     );
-    expect(text).toMatch(/for 12 months from the day we approve/);
+    expect(text).toMatch(/keep earning you a\s+share for 12 months, as the earlier terms said/);
     expect(text).toMatch(/a quarter of each rate/);
     expect(text).toMatch(/A one-off 5% of the business.s first Partner Plus payment/);
     expect(text).toMatch(/never the delivery fee/i);
     expect(text).toMatch(/stay pending for 30 days/);
     expect(text).toMatch(/There is no limit on what you can earn/);
     expect(text).toMatch(/over £500, a person\s+checks them/);
-    expect(text).toMatch(/at\s+least £10 is available/);
+    expect(text).toMatch(/at\s+least £10 is\s+available/);
     expect(text).toMatch(/HM Revenue and Customs/);
     expect(text).toMatch(/Do not introduce your own business/);
     expect(text).toMatch(/Do not promise anything on our behalf/);
@@ -316,15 +319,16 @@ describe('the Ozi Ambassador terms page', () => {
     expect(text).toMatch(/law of England and/);
     expect(text).toMatch(/Become an Ozi\s+Ambassador/);
     // Ruling 91: the prize, the bar as pounds, the two-business minimum, the dates, no prize
-    // below the bar, and the first-business bonus; the version bumped so everyone agrees again.
+    // below the bar. Ruling 107: the restaurant bonuses, and the founder's yes; the version bumped so everyone agrees again.
     expect(text).toMatch(/Top Ambassador of the month\./);
     expect(text).toMatch(/From November 2026 to November 2027/);
     expect(text).toMatch(/wins £25, with at least 2 such businesses/);
     expect(text).toMatch(/is at least £125/);
     expect(text).toMatch(/A month below that pays no prize/);
-    expect(text).toMatch(/First-business bonus\./);
-    expect(text).toMatch(/completed 4 paid orders that were not refunded, you earn a one-off £10/);
-    expect(text).toMatch(/Version 2026-11-02\./);
+    expect(text).toMatch(/A bonus for each restaurant\./);
+    expect(text).toMatch(/you earn £5 once it has 5 paid orders, and £15 more once it has 20/);
+    expect(text).toMatch(/The founder approves every payment before it is sent/);
+    expect(text).toMatch(/Version 2027-01-01\./);
     expect(text).toContain(storeConfig.store.legalEntityName);
     expect(text.toLowerCase()).not.toContain('insurance');
     await noViolations(container);

@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ordinalWord } from '@aldilivery/core';
 import { moneyOut } from '../lib/alert';
 
 import { PriceConfirm } from '../components/PriceConfirm';
@@ -39,10 +38,9 @@ function longDate(when: string): string {
 export function planDetails() {
   const { extras, assistantName } = storeConfig;
   const allowance = storeConfig.fees.delivery.allowance;
-  const extra = money(allowance.extraChargePence);
-  const every = ordinalWord(allowance.extraEvery);
   const past = (included: number, each = '') =>
-    `${included} orders a month${each} included. After that, the next order has an extra ${extra} delivery charge, and so does every ${every} order after it. You are always told before you say yes.`;
+    `${included} orders a month${each} included at this price. After that, an order can have an extra delivery charge of up to ${money(allowance.extraChargePence)}, never more than the pay-as-you-go price. You are always told before you say yes.`;
+  const takeaway = `${money(storeConfig.restaurants.partnerMemberFeePence)} instead of ${money(storeConfig.restaurants.partnerFeePence)} in place of delivery from a partner restaurant.`;
   const findIts = (count: number) =>
     count === 1
       ? `One free “${assistantName} Finds It” each month (worth ${money(extras.findItPence)}).`
@@ -54,6 +52,7 @@ export function planDetails() {
       pence: extras.membershipPence,
       includes: [
         `Delivery ${planDeliveryWords('membership')}.`,
+        takeaway,
         past(allowance.membershipOrders),
         `The Recipe Pass is included free (worth ${money(extras.recipePassPence)}).`,
         findIts(extras.freeFindItsPerMonth),
@@ -67,6 +66,7 @@ export function planDetails() {
       includes: [
         'Everything in Membership.',
         `Delivery ${planDeliveryWords('plus')}.`,
+        takeaway,
         past(allowance.plusOrders),
         findIts(extras.plusFreeFindItsPerMonth),
         'My regular Runner: the same trusted Runner whenever possible.',
@@ -205,9 +205,10 @@ export function Plus(): JSX.Element {
         or by saying “cancel my membership”. Nobody has to join.
       </p>
       <p className="m-0">
-        Every product has a small item charge, already included in the prices we show: from{' '}
-        {money(fees.itemCharge.basePence)}, and {money(fees.itemCharge.stepPence)} more for every{' '}
-        {money(fees.itemCharge.everyPence)} of its shop price. It is the same on every plan.
+        Every grocery and shop product has a small item charge, already included in the prices we
+        show: from {money(fees.itemCharge.basePence)}, and {money(fees.itemCharge.stepPence)} more
+        for every {money(fees.itemCharge.everyPence)} of its shop price. It is the same on every
+        plan.
       </p>
 
       {plans.map((entry) => (

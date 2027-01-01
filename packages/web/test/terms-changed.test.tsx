@@ -112,7 +112,7 @@ describe('the terms-changed notice', () => {
     await waitFor(() => expect(screen.queryByText(WORDS)).toBeNull());
     expect(sent.find((row) => row.path === '/ambassador/join')?.body).toEqual({
       termsAgreed: true,
-      termsVersion: '2026-11-02',
+      termsVersion: '2027-01-01',
     });
     expect(news).toHaveBeenCalledWith(
       'Thank you. You have agreed to the new Ozi Ambassador terms.',

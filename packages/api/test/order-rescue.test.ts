@@ -360,7 +360,7 @@ describe('a goodwill refund', () => {
       by: 'Kemi',
     });
     expect(tooMuch.statusCode).toBe(400);
-    expect(tooMuch.json().error.message).toMatch(/Up to £11\.49 can still go back/);
+    expect(tooMuch.json().error.message).toMatch(/Up to £7\.49 can still go back/);
     expect((await auditActions()).filter((action) => action.endsWith('/goodwill'))).toHaveLength(1);
     expect(detail.timeline.map((event: { what: string }) => event.what)).toContain(
       'Founder (staff key): Gave a goodwill refund.',

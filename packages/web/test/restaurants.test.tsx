@@ -1,7 +1,7 @@
 /**
  * Restaurant pricing, Ozi Preferred Partners and checkout insights on the screen (Anthony, 30
- * October 2026): a restaurant basket shows the £12 restaurant fee in place of delivery and the
- * item charge on each dish, is refused below £10 in words Ozi says too, is kept apart from
+ * October 2026): a restaurant basket, as re-priced on 1 January 2027 (ruling 107), shows
+ * the flat restaurant fee in place of delivery and no item charge, is refused below £12 in words Ozi says too, is kept apart from
  * groceries; grocery pricing is unchanged; a Preferred Partner wears its badge, with the reason
  * said next to the list; the Confirm page records the checkout it shows, and leaving it asks once
  * "Can we ask what stopped you?"; and the staff pages for restaurants and checkout insights.
@@ -61,7 +61,7 @@ async function addToBasket(user: ReturnType<typeof userEvent.setup>, name: RegEx
 }
 
 describe('a restaurant basket', () => {
-  it('has the £12 restaurant fee in place of delivery, and the item charge on each dish', async () => {
+  it('has the £6.99 restaurant fee in place of delivery, and no item charge on any dish', async () => {
     stubApi();
     const user = userEvent.setup();
     renderAt('/shop');
@@ -70,10 +70,35 @@ describe('a restaurant basket', () => {
     const table = screen.getByRole('table');
     expect(within(table).getByText('Restaurant fee, in place of delivery')).toBeInTheDocument();
     expect(within(table).queryByText('Delivery')).toBeNull();
-    expect(within(table).getByText('£12.00')).toBeInTheDocument();
-    // Two £6.50 dishes, £1 item charge on each, and the £12 fee: £27.
-    expect(within(table).getByText('£27.00')).toBeInTheDocument();
+    expect(within(table).getByText('£6.99')).toBeInTheDocument();
+    // Two £6.50 dishes, said once, and the £6.99 fee: £19.99.
+    expect(within(table).getAllByText('£13.00')).toHaveLength(1);
+    expect(within(table).queryByText('Item charges')).toBeNull();
+    expect(within(table).getByText('£19.99')).toBeInTheDocument();
     expect(screen.getByText(/A restaurant order from Mama Joy/)).toBeInTheDocument();
+  });
+
+  it('is £3.99 from a partner restaurant, and £2.99 on a monthly plan', async () => {
+    JOLLOF.restaurant = { ...MAMA, partner: true } as typeof MAMA;
+    try {
+      for (const [plan, fee, total] of [
+        ['payg', '£3.99', '£16.99'],
+        ['membership', '£2.99', '£15.99'],
+      ] as const) {
+        window.localStorage.clear();
+        stubApi({ shopper: { ...FAKE_SHOPPER, deliveryPlan: plan } });
+        const user = userEvent.setup();
+        const view = renderAt('/shop');
+        await addToBasket(user, /Add Jollof rice/, 2);
+        await user.click(screen.getByRole('link', { name: 'Basket' }));
+        const table = screen.getByRole('table');
+        expect(within(table).getByText(fee)).toBeInTheDocument();
+        expect(within(table).getByText(total)).toBeInTheDocument();
+        view.unmount();
+      }
+    } finally {
+      JOLLOF.restaurant = MAMA;
+    }
   });
 
   it('says prices may be higher than in the restaurant, when its prices carry a mark-up', async () => {
@@ -92,13 +117,13 @@ describe('a restaurant basket', () => {
     }
   });
 
-  it('is refused below £10, on the screen and by Ozi', async () => {
+  it('is refused below £12, on the screen and by Ozi', async () => {
     stubApi();
     const user = userEvent.setup();
     renderAt('/shop');
     await addToBasket(user, /Add Jollof rice/);
     await user.click(screen.getByRole('link', { name: 'Basket' }));
-    const words = 'The smallest restaurant order is £10. Please add something more.';
+    const words = 'The smallest restaurant order is £12. Please add something more.';
     expect(await screen.findByRole('alert')).toHaveTextContent(words);
     expect(screen.queryByRole('link', { name: 'Check and send my order' })).toBeNull();
     await waitFor(() => expect(engine.spoken.map((one) => one.text)).toContain(words));
@@ -116,7 +141,7 @@ describe('a restaurant basket', () => {
     );
   });
 
-  it('leaves grocery pricing as it was', async () => {
+  it('prices groceries apart, with delivery', async () => {
     stubApi();
     const user = userEvent.setup();
     renderAt('/shop');
@@ -124,8 +149,8 @@ describe('a restaurant basket', () => {
     await user.click(screen.getByRole('link', { name: 'Basket' }));
     const table = screen.getByRole('table');
     expect(within(table).getByText('Delivery')).toBeInTheDocument();
-    expect(within(table).getByText('£10.99')).toBeInTheDocument();
-    expect(within(table).getByText(`£${((125 + 50 + 1099) / 100).toFixed(2)}`)).toBeInTheDocument();
+    expect(within(table).getByText('£6.99')).toBeInTheDocument();
+    expect(within(table).getByText(`£${((125 + 50 + 699) / 100).toFixed(2)}`)).toBeInTheDocument();
   });
 });
 
@@ -147,17 +172,17 @@ describe('the checkout, and what stopped people', () => {
 
   it('shows the whole breakdown before paying, and records the checkout it showed', async () => {
     const { recorded } = await toConfirm();
-    expect(screen.getByText(/Restaurant fee, £12\.00, in place of delivery/)).toBeInTheDocument();
-    expect(screen.getByText(/£13\.00 at the shop/)).toBeInTheDocument();
-    expect(screen.getByText('Altogether, about £27.00.')).toBeInTheDocument();
+    expect(screen.getByText(/Restaurant fee, £6\.99, in place of delivery/)).toBeInTheDocument();
+    expect(screen.getByText('Your dishes, about £13.00.')).toBeInTheDocument();
+    expect(screen.getByText('Altogether, about £19.99.')).toBeInTheDocument();
     await waitFor(() =>
       expect(recorded.filter((call) => call.path === '/checkout/viewed')).toHaveLength(1),
     );
     expect(recorded.find((call) => call.path === '/checkout/viewed')?.body).toEqual({
       goodsPence: 1300,
-      itemChargesPence: 200,
-      feePence: 1200,
-      totalPence: 2700,
+      itemChargesPence: 0,
+      feePence: 699,
+      totalPence: 1999,
       restaurant: true,
       area: FAKE_SHOPPER.deliveryAddress,
       noRunnerWarning: false,
@@ -176,7 +201,7 @@ describe('the checkout, and what stopped people', () => {
     expect(recorded.find((call) => call.path === '/checkout/why')?.body).toEqual({
       answer: 'price',
       restaurant: true,
-      totalPence: 2700,
+      totalPence: 1999,
       area: FAKE_SHOPPER.deliveryAddress,
     });
     // Back to the checkout and away again: the server says not today, so it is not asked.
