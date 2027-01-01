@@ -14,6 +14,7 @@ import {
   postcodeIn,
   StoreConfigError,
   tidyPostcode,
+  townWords,
 } from '../src/index.js';
 import { storeConfigPath } from '../src/node.js';
 
@@ -27,6 +28,34 @@ describe('postcodes in addresses', () => {
     expect(postcodeIn('12 Example Street, Birmingham')).toBe('');
     expect(tidyPostcode(' ec1a1bb ')).toBe('EC1A 1BB');
     expect(tidyPostcode('not one')).toBe('');
+  });
+});
+
+describe('the town of a saved address (1 January 2027)', () => {
+  it('is the post town of its postcode, said in the configured words', () => {
+    expect(townWords('12 Example Street, Gillingham ME7 1AA', config.areas)).toBe(
+      'You are in Gillingham, Medway.',
+    );
+    // Sheerness is not in Medway, though its postcode starts ME.
+    expect(townWords('me12 3aa', config.areas)).toBe('You are in Sheerness, Kent.');
+    expect(townWords('1 High Street, Chatham ME4 4AA', config.areas)).toBe(
+      'You are in Chatham, Medway.',
+    );
+  });
+
+  it('says nothing when there is no postcode, or its town is not known', () => {
+    expect(townWords('', config.areas)).toBeNull();
+    expect(townWords('12 Example Street, Gillingham', config.areas)).toBeNull();
+    expect(townWords('12 Made Up Street, Leeds, LS1 1AA', config.areas)).toBeNull();
+  });
+
+  it('refuses a town whose key is not a postcode district', () => {
+    expect(() =>
+      parseStoreConfig({
+        ...raw,
+        areas: { ...(raw['areas'] as object), towns: { Gillingham: 'Gillingham' } },
+      }),
+    ).toThrow(/not a postcode district/);
   });
 });
 

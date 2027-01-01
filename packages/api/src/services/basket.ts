@@ -28,16 +28,19 @@ import {
   BasketOverMaximumError,
   carriedGoodsPence,
   counterPricePence,
+  belowMinimumOrder,
   displayPricePence,
   formatPence,
   isRestaurantKind,
   itemChargePence,
+  minimumOrderWords,
   priceBasket,
   priceBasketInParts,
   priceRestaurantBasket,
   RESTAURANT_MIXED_WORDS,
   RestaurantBelowMinimumError,
   restaurantMinimumWords,
+  type RestaurantFees,
   type RestaurantSettings,
   type BasketPartFees,
   productAllowed,
@@ -57,6 +60,7 @@ import {
   BasketTooLargeError,
   NotFoundError,
   ProductTooDearError,
+  MinimumOrderError,
   RestaurantMinimumError,
   RestaurantMixedError,
 } from '../errors.js';
@@ -119,10 +123,8 @@ export interface RestaurantLookup {
   of: ReadonlyMap<string, RestaurantRef>;
   /** Catalogue item id to its partner's shop price and counter price, for every partner thing. */
   terms?: ReadonlyMap<string, PartnerLineTerms>;
-  settings: Pick<
-    RestaurantSettings,
-    'feePence' | 'largeOrderFeePence' | 'largeOrderFromPence' | 'minimumOrderPence'
-  >;
+  settings: RestaurantFees &
+    Pick<RestaurantSettings, 'minimumOrderPence' | 'preferredDiscountPercent'>;
   currencySymbol: string;
 }
 
@@ -197,6 +199,7 @@ function priceRestaurantLines(
       plan,
       options,
       restaurants.settings,
+      restaurant.discountPercent >= restaurants.settings.preferredDiscountPercent,
     );
     // What the Runner pays at the counter: each dish's counter price, from its shop price less
     // the discount, never from the marked-up price the Shopper pays (30 October 2026).
@@ -248,8 +251,9 @@ export function priceLines(
   allowanceExtraPence = 0,
   restaurants?: RestaurantLookup,
 ): PricedBasket & { restaurant: RestaurantPricing | null } {
-  const pricedLines = withPartnerTerms(checkedLines(lines, catalogueItems, options), restaurants);
-  const restaurant = restaurantOfBasket(pricedLines, restaurants);
+  const grocery = withPartnerTerms(checkedLines(lines, catalogueItems, options), restaurants);
+  const restaurant = restaurantOfBasket(grocery, restaurants);
+  const pricedLines = restaurant ? grocery.map(asDish) : grocery;
   if (restaurant && restaurants) {
     return priceRestaurantLines(pricedLines, restaurant, restaurants, options, plan);
   }
@@ -295,8 +299,9 @@ export function priceLinesInParts(
   allowanceExtraPence = 0,
   restaurants?: RestaurantLookup,
 ): PricedBasketInParts {
-  const pricedLines = withPartnerTerms(checkedLines(lines, catalogueItems, options), restaurants);
-  const restaurant = restaurantOfBasket(pricedLines, restaurants);
+  const grocery = withPartnerTerms(checkedLines(lines, catalogueItems, options), restaurants);
+  const restaurant = restaurantOfBasket(grocery, restaurants);
+  const pricedLines = restaurant ? grocery.map(asDish) : grocery;
   if (restaurant && restaurants) {
     // One restaurant, one order, one Runner: never linked orders.
     const priced = priceRestaurantLines(pricedLines, restaurant, restaurants, options, plan);
@@ -358,6 +363,34 @@ export function priceLinesInParts(
     parts,
     restaurant: null,
   };
+}
+
+/** A restaurant's dish (ruling 107): the price shown is the whole price, with no item charge. */
+function asDish(line: PricedLine): PricedLine {
+  return {
+    ...line,
+    unitChargePence: 0,
+    unitDisplayPence: line.unitPricePence,
+    lineDisplayPence: line.linePence,
+  };
+}
+
+/**
+ * The smallest grocery or shop order (£20, ruling 107), checked wherever a Shopper sends an order
+ * or sets up a regular one. A regular order set up before the rule is never stopped by it.
+ */
+export function assertMinimumOrder(
+  priced: Pick<PricedBasketInParts, 'goodsPence' | 'itemChargesPence'> & { restaurant: unknown },
+  config: AppContext['config'],
+): void {
+  if (priced.restaurant || !belowMinimumOrder(priced, config.fees)) return;
+  throw new MinimumOrderError(
+    minimumOrderWords(priced, config.fees, (pence) =>
+      formatPence(pence, config.store.currencySymbol),
+    ),
+    priced.goodsPence + priced.itemChargesPence,
+    config.fees.minimumOrderPence,
+  );
 }
 
 /** A priced line as the fee engine sees it, with its counter price where it has one. */

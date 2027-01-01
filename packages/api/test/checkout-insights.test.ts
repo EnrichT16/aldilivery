@@ -57,8 +57,8 @@ async function staffToken(role: string, username: string): Promise<Record<string
 const VIEW = {
   goodsPence: 250,
   itemChargesPence: 100,
-  feePence: 1099,
-  totalPence: 1449,
+  feePence: 699,
+  totalPence: 1049,
   restaurant: false,
   area: '12 Example Street, Gillingham ME7 1AA',
   noRunnerWarning: true,
@@ -78,8 +78,8 @@ describe('recording checkouts', () => {
       shopperKey: personKey(shopper.shopperId, TEST_SECRET),
       goodsPence: 250,
       itemChargesPence: 100,
-      feePence: 1099,
-      totalPence: 1449,
+      feePence: 699,
+      totalPence: 1049,
       restaurant: false,
       toArea: 'ME7',
       noRunnerWarning: true,
@@ -100,7 +100,7 @@ describe('recording checkouts', () => {
           addressConfirmed: true,
           channel: 'button',
           statement: 'Send my order and pay.',
-          agreedTotalPence: 1449,
+          agreedTotalPence: 1049,
         },
       },
       shopper.authHeader,
@@ -111,8 +111,8 @@ describe('recording checkouts', () => {
       shopperKey: personKey(shopper.shopperId, TEST_SECRET),
       goodsPence: 250,
       itemChargesPence: 100,
-      feePence: 1099,
-      totalPence: 1449,
+      feePence: 699,
+      totalPence: 1049,
       restaurant: false,
       toArea: 'ME7',
       returning: false,
@@ -144,7 +144,7 @@ describe('"Can we ask what stopped you?"', () => {
     });
     const answered = await post(
       '/checkout/why',
-      { answer: 'price', totalPence: 1449, area: 'ME7 1AA' },
+      { answer: 'price', totalPence: 1049, area: 'ME7 1AA' },
       shopper.authHeader,
     );
     expect(answered.statusCode, answered.body).toBe(200);

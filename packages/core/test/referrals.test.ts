@@ -14,6 +14,10 @@ import {
   voucherReminderWords,
   voucherTitle,
   ambassadorAvailableAt,
+  ambassadorLevelFor,
+  ambassadorLevelsWords,
+  ambassadorLevelWords,
+  baseRatePercent,
   ambassadorEarningAfterRefunds,
   ambassadorNeedsReview,
   ambassadorPayable,
@@ -24,7 +28,6 @@ import {
   individualRateMultiplier,
   individualRatePercent,
   individualRateProblem,
-  individualRateWords,
   linkAloud,
   standardRatePercent,
   highestLevel,
@@ -34,6 +37,7 @@ import {
   ownerLevelWords,
   percentWords,
   progressWords,
+  ratePercentWords,
   rewardWords,
   shareWords,
   withinAmbassadorMonths,
@@ -63,7 +67,20 @@ describe('the referral figures in config/store.json', () => {
       groceryItemChargeShare: 0.01,
       groceryMarkupShare: 0.01,
       groceryDiscountShare: 0.01,
-      months: 12,
+      // 5% for six months, 7% for twelve once ten businesses have joined; £5 and £15 for each
+      // restaurant; payments put up weekly and approved by the founder (1 January 2027, ruling 107).
+      // The shares above stay the base every multiplier is measured on.
+      levels: [
+        { fromBusinesses: 0, ratePercent: 5, months: 6 },
+        { fromBusinesses: 10, ratePercent: 7, months: 12 },
+      ],
+      earlierTermsMonths: 12,
+      restaurantBonuses: [
+        { afterOrders: 5, pence: 500 },
+        { afterOrders: 20, pence: 1500 },
+      ],
+      ownerApprovesEveryPayment: true,
+      automaticPaymentEveryDays: 7,
       planShare: 0.05,
       branchShareFactor: 0.25,
       holdDays: 30,
@@ -77,20 +94,18 @@ describe('the referral figures in config/store.json', () => {
       reapplyAfterMonths: 6,
       declinedDocumentsDeleteAfterDays: 30,
       declinedNoteKeptMonths: 12,
-      // Top Ambassador of the month and the first-business bonus (Anthony, 2 November 2026,
+      // Top Ambassador of the month (Anthony, 2 November 2026,
       // ruling 91): £25 for at least 2 confirmed, ordering businesses, paid only in a month whose
       // net income from Ambassador-brought businesses is at least £125 (five times the prize),
-      // from November 2026 to November 2027; £10 once, after the first business's 4th paid order.
+      // from November 2026 to November 2027.
       monthlyPrizePence: 2500,
       monthlyPrizeMinimumBusinesses: 2,
       monthlyPrizeBarPence: 12500,
       monthlyPrizeFromMonth: '2026-11',
       monthlyPrizeUntilMonth: '2027-11',
-      firstBusinessBonusPence: 1000,
-      firstBusinessBonusAfterOrders: 4,
       // An individual rate the owner may grant (Anthony, 3 November 2026, ruling 94): at most
-      // 5%; and at most 20 link texts a day for each member of staff.
-      maxIndividualRatePercent: 5,
+      // 7% (ruling 107); and at most 20 link texts a day for each member of staff.
+      maxIndividualRatePercent: 7,
       linkTextsPerDay: 20,
     });
     expect(ambassadors.monthlyPrizeBarPence).toBe(5 * ambassadors.monthlyPrizePence);
@@ -227,35 +242,37 @@ describe('the Ambassador share', () => {
   });
 
   it('turns a rate the owner says into the multiplier and back, within the cap (ruling 94)', () => {
-    expect(standardRatePercent(ambassadors)).toBe(2);
+    expect(baseRatePercent(ambassadors)).toBe(2);
+    expect(standardRatePercent(ambassadors)).toBe(5);
     expect(individualRateMultiplier(3, ambassadors)).toBe(1.5);
     expect(individualRateMultiplier(2, ambassadors)).toBe(1);
     expect(individualRateMultiplier(5, ambassadors)).toBe(2.5);
+    expect(individualRateMultiplier(7, ambassadors)).toBe(3.5);
     expect(individualRatePercent(1.5, ambassadors)).toBe(3);
     expect(individualRatePercent(1, ambassadors)).toBe(2);
-    expect(individualRateWords(1, ambassadors)).toBe('the standard rate of 2%');
-    expect(individualRateWords(1.5, ambassadors)).toBe('3%, where the standard rate is 2%');
-    expect(ambassadors.maxIndividualRatePercent).toBe(5);
-    expect(individualRateProblem(3, ambassadors)).toBeNull();
+    expect(ratePercentWords(5, ambassadors)).toBe('the standard rate of 5%');
+    expect(ratePercentWords(6, ambassadors)).toBe('6%, where the standard rate is 5%');
+    expect(ambassadors.maxIndividualRatePercent).toBe(7);
+    expect(individualRateProblem(6, ambassadors)).toBeNull();
+    expect(individualRateProblem(7, ambassadors)).toBeNull();
     expect(individualRateProblem(5, ambassadors)).toBeNull();
-    expect(individualRateProblem(2, ambassadors)).toBeNull();
-    expect(individualRateProblem(5.5, ambassadors)).toBe('An individual rate can be at most 5%.');
-    expect(individualRateProblem(1, ambassadors)).toBe(
-      'An individual rate is never below the standard rate of 2%.',
+    expect(individualRateProblem(7.5, ambassadors)).toBe('An individual rate can be at most 7%.');
+    expect(individualRateProblem(4, ambassadors)).toBe(
+      'An individual rate is never below the standard rate of 5%.',
     );
     expect(individualRateProblem(0, ambassadors)).toMatch(/as a percentage/);
     expect(individualRateProblem(Number.NaN, ambassadors)).toMatch(/as a percentage/);
-    expect(individualRateProblem(2.123, ambassadors)).toMatch(/two decimal places/);
+    expect(individualRateProblem(6.123, ambassadors)).toMatch(/two decimal places/);
   });
 
-  it('refuses a cap below the standard rate in the settings', () => {
+  it('refuses a cap below the highest level in the settings', () => {
     const file = JSON.parse(readFileSync(storeConfigPath(), 'utf8')) as Record<string, unknown>;
     expect(() =>
       parseStoreConfig({
         ...file,
-        ambassador: { ...(file['ambassador'] as object), maxIndividualRatePercent: 1 },
+        ambassador: { ...(file['ambassador'] as object), maxIndividualRatePercent: 6 },
       }),
-    ).toThrow(/at least the standard rate/);
+    ).toThrow(/at least the highest rate/);
   });
 
   it('says a link slowly, for writing down (ruling 94)', () => {
@@ -292,21 +309,56 @@ describe('the Ambassador share', () => {
     expect(ambassadorNeedsReview(50001, ambassadors)).toBe(true);
   });
 
-  it('runs for 12 months from approval, and stops then', () => {
+  it('runs for the level’s months from approval, and stops then', () => {
+    const level = { months: 12 };
     const approved = new Date('2026-11-15T10:00:00.000Z');
-    expect(ambassadorShareEnds(approved, ambassadors).toISOString()).toBe(
-      '2027-11-15T10:00:00.000Z',
+    expect(ambassadorShareEnds(approved, level).toISOString()).toBe('2027-11-15T10:00:00.000Z');
+    expect(ambassadorShareEnds(approved, ambassadorLevelFor(0, ambassadors)).toISOString()).toBe(
+      '2027-05-15T10:00:00.000Z',
     );
-    expect(
-      withinAmbassadorMonths(approved, new Date('2027-11-15T09:59:00.000Z'), ambassadors),
-    ).toBe(true);
-    expect(
-      withinAmbassadorMonths(approved, new Date('2027-11-15T10:00:00.000Z'), ambassadors),
-    ).toBe(false);
-    expect(
-      withinAmbassadorMonths(approved, new Date('2026-11-14T10:00:00.000Z'), ambassadors),
-    ).toBe(false);
-    expect(withinAmbassadorMonths(null, approved, ambassadors)).toBe(false);
+    expect(withinAmbassadorMonths(approved, new Date('2027-11-15T09:59:00.000Z'), level)).toBe(
+      true,
+    );
+    expect(withinAmbassadorMonths(approved, new Date('2027-11-15T10:00:00.000Z'), level)).toBe(
+      false,
+    );
+    expect(withinAmbassadorMonths(approved, new Date('2026-11-14T10:00:00.000Z'), level)).toBe(
+      false,
+    );
+    expect(withinAmbassadorMonths(null, approved, level)).toBe(false);
+  });
+
+  it('is 5% for six months, and 7% for twelve from the tenth business (ruling 107)', () => {
+    expect(ambassadorLevelFor(0, ambassadors)).toMatchObject({ ratePercent: 5, months: 6 });
+    expect(ambassadorLevelFor(9, ambassadors)).toMatchObject({ ratePercent: 5, months: 6 });
+    expect(ambassadorLevelFor(10, ambassadors)).toMatchObject({ ratePercent: 7, months: 12 });
+    expect(ambassadorLevelFor(50, ambassadors)).toMatchObject({ ratePercent: 7, months: 12 });
+    expect(ambassadorLevelWords(1, ambassadors)).toBe(
+      "You have brought in 1 business. You earn 5% on restaurants, for 6 months from each one's approval. At 10, it goes up to 7% for 12 months.",
+    );
+    expect(ambassadorLevelWords(10, ambassadors)).toContain('That is the highest level.');
+    expect(ambassadorLevelsWords(ambassadors)).toBe(
+      '5% for 6 months from the day we approve each business, then 7% for 12 months once you have brought in 10 businesses',
+    );
+    // A £20 takeaway from a restaurant giving 20%: £4 to us, so 20p at 5% and 28p at 7%.
+    const order = restaurant(0, 400);
+    expect(ambassadorOrderSharePence(order, ambassadors, 'introduced', 2.5)).toBe(20);
+    expect(ambassadorOrderSharePence(order, ambassadors, 'introduced', 3.5)).toBe(28);
+  });
+
+  it('changes with one number in config/store.json, and refuses levels that go backwards', () => {
+    const file = JSON.parse(readFileSync(storeConfigPath(), 'utf8')) as Record<string, unknown>;
+    const withLevels = (levels: object[]) =>
+      parseStoreConfig({ ...file, ambassador: { ...(file['ambassador'] as object), levels } });
+    const ten = { fromBusinesses: 10, ratePercent: 7, months: 12 };
+    const changed = withLevels([{ fromBusinesses: 0, ratePercent: 6, months: 6 }, ten]);
+    expect(standardRatePercent(changed.ambassador)).toBe(6);
+    expect(() => withLevels([{ fromBusinesses: 1, ratePercent: 5, months: 6 }, ten])).toThrow(
+      /from 0 businesses/,
+    );
+    expect(() => withLevels([{ fromBusinesses: 0, ratePercent: 8, months: 6 }, ten])).toThrow(
+      /never pay less/,
+    );
   });
 
   it('is paid once £10 is owed', () => {

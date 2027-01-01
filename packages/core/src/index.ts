@@ -36,7 +36,10 @@ export {
   priceBasket,
   priceBasketInParts,
   orderAllowanceFor,
+  allowanceCapPence,
   allowanceExtraPence,
+  belowMinimumOrder,
+  minimumOrderWords,
   allowanceWords,
   allowancePlanWords,
   ordinalWord,
@@ -175,7 +178,14 @@ export {
   type HeardBrowse,
 } from './browse.js';
 
-export { areaName, areaOf, postcodeIn, tidyPostcode, type AreaSettings } from './areas.js';
+export {
+  areaName,
+  areaOf,
+  postcodeIn,
+  tidyPostcode,
+  townWords,
+  type AreaSettings,
+} from './areas.js';
 
 export {
   PARTNER_KINDS,
@@ -234,15 +244,14 @@ export {
   preferredRankingWords,
   priceRestaurantBasket,
   restaurantDiscountPence,
-  restaurantFeeForRunnerPay,
   restaurantFeePence,
-  restaurantFeeShares,
   restaurantFeeWords,
   restaurantMinimumWords,
   markedUpPricePence,
   markupDisclosureWords,
   shownPriceFromCounterPence,
   shopPriceFromCounterPence,
+  type RestaurantFees,
   type RestaurantSettings,
 } from './restaurants.js';
 
@@ -308,8 +317,9 @@ export {
 
 export {
   decideMonthlyPrize,
-  firstBusinessBonusDue,
-  firstBusinessBonusWords,
+  restaurantBonusesDue,
+  restaurantBonusesWords,
+  restaurantBonusProgressWords,
   lastMonthPrizeWords,
   monthAfter,
   monthBefore,
@@ -334,12 +344,16 @@ export {
   ambassadorNeedsReview,
   ambassadorPayable,
   ambassadorPlanSharePence,
+  ambassadorLevelFor,
+  ambassadorLevelsWords,
+  ambassadorLevelWords,
   ambassadorShareEnds,
   ambassadorOrderSharePence,
   individualRateMultiplier,
   individualRatePercent,
   individualRateProblem,
-  individualRateWords,
+  ratePercentWords,
+  baseRatePercent,
   linkAloud,
   standardRatePercent,
   maskedVoucherCode,
@@ -358,7 +372,9 @@ export {
   withinAmbassadorMonths,
   type AmbassadorBase,
   type AmbassadorSettings,
+  type AmbassadorLevel,
   type AmbassadorShares,
+  type RestaurantBonus,
   type ReferralLevel,
   type ReferralSettings,
 } from './referrals.js';

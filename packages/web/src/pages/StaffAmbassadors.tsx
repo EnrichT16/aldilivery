@@ -33,7 +33,7 @@ import { HeldShares } from '../components/StaffAmbassadorChecks';
  * shares are cancelled. A date of birth from the ID may be kept on the note, if staff have it.
  *
  * 2 November 2026 (ruling 91), for the owner alone: "Prizes and bonuses", every month's Top
- * Ambassador decision (month, winner, bar met, net) and every first-business bonus credited.
+ * Ambassador decision (month, winner, bar met, net) and every restaurant bonus credited.
  *
  * 3 November 2026 (ruling 94): "Links and QR codes", for the owner and staff given this area:
  * any approved Ambassador's business sign-up link, check code, check link and a large QR code,
@@ -448,7 +448,7 @@ function IndividualRate({
 
 /**
  * "Prizes and bonuses" (ruling 91), the owner alone: each month's Top Ambassador decision, and
- * each first-business bonus credited. Read from the owner's money area; nothing to change here.
+ * each restaurant bonus credited. Read from the owner's money area; nothing to change here.
  */
 function PrizesAndBonuses({ staffKey }: { staffKey: string }): JSX.Element {
   const [found, setFound] = useState<Awaited<ReturnType<typeof fetchStaffAmbassadorPrizes>> | null>(
@@ -504,7 +504,7 @@ function PrizesAndBonuses({ staffKey }: { staffKey: string }): JSX.Element {
               </tbody>
             </table>
           )}
-          <h4 className="font-bold m-0">First-business bonuses credited</h4>
+          <h4 className="font-bold m-0">Restaurant bonuses credited</h4>
           {found.firstBusinessBonuses.length === 0 ? (
             <p className="m-0">None yet.</p>
           ) : (

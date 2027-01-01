@@ -463,7 +463,7 @@ describe('POST /ozi/talk', () => {
     const basket = {
       lines: [{ id: ids.milk, name: 'Semi skimmed milk, 2 pints', quantity: 1, pricePence: 130 }],
       goodsPence: 180,
-      feePence: 1099,
+      feePence: 699,
       totalPence: 1279,
     };
     // A visitor: refused, and told why, so the model offers an account.

@@ -200,6 +200,8 @@ export async function registerPaymentRoutes(app: FastifyInstance): Promise<void>
     );
     const shopOf = await partnerOfItems(app.ctx, order);
     for (const shop of new Set(shopOf.values())) await ensurePublicId(app.ctx, 'partner', shop);
+    // A restaurant order since ruling 107 has no item charges; one from before keeps its own.
+    const dishesOnly = order.restaurantShopId !== null && order.itemChargesPence === 0;
     const lines = [
       `Receipt for ${shopper?.displayName ?? 'you'}${shopperId ? ` (Shopper ID ${shopperId})` : ''}`,
       `Order ${orderReference(order.id)}`,
@@ -210,15 +212,18 @@ export async function registerPaymentRoutes(app: FastifyInstance): Promise<void>
       // Each price with its item charge in it, as it was shown (ruling 58), and the parts.
       ...order.items.map((item) => {
         const shop = (item.actualPricePence ?? item.estimatedPricePence) * item.quantity;
-        const charge = itemChargePence(item.estimatedPricePence, config.fees) * item.quantity;
+        const charge = dishesOnly
+          ? 0
+          : itemChargePence(item.estimatedPricePence, config.fees) * item.quantity;
         const partner = shopOf.get(item.id);
         const from = partner ? `  from ${partner.name} (Partner ID ${partner.publicId ?? ''})` : '';
+        if (dishesOnly) return `${item.quantity} x ${item.name}  ${money(shop)}${from}`;
         return `${item.quantity} x ${item.name}  ${money(shop + charge)} (${money(shop)} in the shop, ${money(charge)} item charge${item.quantity === 1 ? '' : 's'})${from}`;
       }),
       '',
       `Shop total: ${money(order.receiptTotalPence ?? order.goodsEstimatePence)}`,
-      `Item charges: ${money(order.itemChargesPence)}`,
-      `Delivery: ${money(order.receiptFeePence ?? order.feePence)}`,
+      ...(dishesOnly ? [] : [`Item charges: ${money(order.itemChargesPence)}`]),
+      `${dishesOnly ? 'Restaurant fee' : 'Delivery'}: ${money(order.receiptFeePence ?? order.feePence)}`,
       // Past the plan's monthly allowance (ruling 73): its own line, never folded into delivery.
       ...(order.allowanceExtraPence > 0
         ? [`Extra delivery charge: ${money(order.allowanceExtraPence)}`]

@@ -21,7 +21,9 @@ export function money(pence: number): string {
  * it (ruling 58). UK pricing law does not let a compulsory charge be added later, so every price
  * a Shopper sees or hears goes through here.
  */
-export function shownPrice(shopPricePence: number): number {
+export function shownPrice(shopPricePence: number, dish = false): number {
+  // A restaurant's dish has no item charge (ruling 107): the menu price is the whole price.
+  if (dish) return shopPricePence;
   return displayPricePence(shopPricePence, storeConfig.fees);
 }
 
@@ -37,22 +39,22 @@ export function tooDearWords(name: string): string {
 
 /**
  * A plan's delivery prices, by the value of the shopping, in one plain phrase (ruling 63):
- * "£10.99 for shopping up to £30.00, £12.99 up to £60.00, and £14.99 over £60.00".
+ * "£6.99 for shopping up to £60.00, and £9.99 over £60.00".
  */
 export function planDeliveryWords(plan: DeliveryPlan): string {
   return deliveryStepsWords(plan, storeConfig.fees, money);
 }
 
 /**
- * A plan's monthly order allowance in one plain phrase (ruling 73): "5 orders a month; after
- * that, an extra £5.99 delivery charge on the next order and every 3rd order after it". Empty
- * for pay as you go, which has none.
+ * A plan's monthly order allowance in one plain phrase (ruling 73): "6 orders a month; after
+ * that, an extra delivery charge of up to £1.50 on each order". Empty for pay as you go, which
+ * has none.
  */
 export function planAllowanceWords(plan: AllowancePlan): string {
   return allowancePlanWords(plan, storeConfig.fees.delivery.allowance, money) ?? '';
 }
 
-/** The cheapest and dearest delivery on any plan: "£6.99 to £14.99". */
+/** The cheapest and dearest delivery on any plan: "£5.49 to £9.99". */
 export function deliveryRangeWords(): string {
   const { lowestPence, highestPence } = deliveryPriceRange(storeConfig.fees);
   return `${money(lowestPence)} to ${money(highestPence)}`;

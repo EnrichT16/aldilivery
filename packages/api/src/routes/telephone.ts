@@ -60,10 +60,11 @@ import {
   carriedPence,
   orderItemFor,
   priceLinesInParts,
+  assertMinimumOrder,
   restaurantsOf,
 } from '../services/basket.js';
 import { recordCheckoutViewed } from '../lib/analytics.js';
-import { RestaurantMinimumError, RestaurantMixedError } from '../errors.js';
+import { MinimumOrderError, RestaurantMinimumError, RestaurantMixedError } from '../errors.js';
 import { middayOf, scheduleFields } from '../services/scheduled.js';
 import { suggestItem } from '../services/suggest.js';
 import { liveBook } from './ozi.js';
@@ -320,11 +321,14 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
       allowance?.extraPence ?? 0,
       asOrder ? await restaurantsOf(app.ctx, items) : undefined,
     );
+    if (asOrder) assertMinimumOrder(priced, config);
     const words = listWords(priced.lines.map((line) => `${line.quantity} ${line.name}`));
     return {
       priced,
       words,
-      allowanceWords: priced.restaurant ? null : (allowance?.words ?? null),
+      allowanceWords: priced.restaurant
+        ? null
+        : (allowance?.wordsFor(priced.allowanceExtraPence) ?? null),
     };
   }
 
@@ -341,7 +345,11 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
     try {
       return await readBack(state.lines, shopperId, deliveryDay, true);
     } catch (failure) {
-      if (failure instanceof RestaurantMinimumError || failure instanceof RestaurantMixedError) {
+      if (
+        failure instanceof MinimumOrderError ||
+        failure instanceof RestaurantMinimumError ||
+        failure instanceof RestaurantMixedError
+      ) {
         return {
           said: ask(
             `${failure.message} Anything else? When you have everything, say: that's everything.`,
@@ -390,7 +398,7 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
     allowanceWords: string | null = null,
   ): string {
     if (priced.restaurant) {
-      return `The dishes come to about ${money(priced.goodsPence + priced.itemChargesPence)}, with the item charges included. The restaurant fee is ${money(priced.feePence)}, in place of delivery. So the total is about ${money(priced.totalPence)}`;
+      return `The dishes come to about ${money(priced.goodsPence + priced.itemChargesPence)}. The restaurant fee is ${money(priced.feePence)}, in place of delivery. So the total is about ${money(priced.totalPence)}`;
     }
     const extra =
       priced.allowanceExtraPence > 0
@@ -472,11 +480,16 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
       if (existing >= 0) lines[existing] = [item.id, Math.min(99, lines[existing]![1] + quantity)];
       else lines.push([item.id, quantity]);
       // The price said includes the item charge, as every price shown or said does.
-      added.push(
-        `${quantity} ${item.name}, about ${money(displayPricePence(item.estimatedPricePence, config.fees) * quantity)}`,
-      );
+      added.push(`${quantity} ${item.name}, about ${money((await priceSaid(item)) * quantity)}`);
     }
     return { added, missing, tooDear, lines, said, estimated };
+  }
+
+  /** The price said for one: with its item charge, or a dish's own price (ruling 107). */
+  async function priceSaid(item: CatalogueItem): Promise<number> {
+    return (await restaurantsOf(app.ctx, [item])).of.has(item.id)
+      ? item.estimatedPricePence
+      : displayPricePence(item.estimatedPricePence, config.fees);
   }
 
   /**
@@ -509,11 +522,16 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
     const basketWords = async (): Promise<string> => {
       if (lines.length === 0) return 'Their basket on this call is empty.';
       const items = await repository.catalogue.findManyByIds(lines.map(([id]) => id));
+      const dishes = (await restaurantsOf(app.ctx, items)).of;
+      const shown = (item: CatalogueItem): number =>
+        dishes.has(item.id)
+          ? item.estimatedPricePence
+          : displayPricePence(item.estimatedPricePence, config.fees);
       return `Their basket on this call: ${lines
         .map(([id, quantity]) => {
           const item = items.find((row) => row.id === id);
           return item
-            ? `${quantity} x ${item.name} (id ${id}, about ${money(displayPricePence(item.estimatedPricePence, config.fees))} each with its item charge)`
+            ? `${quantity} x ${item.name} (id ${id}, about ${money(shown(item))} each)`
             : `${quantity} x something (id ${id})`;
         })
         .join('; ')}.`;
@@ -531,6 +549,7 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
             includeAgeRestricted: false,
             limit: 8,
           });
+          const dishes = (await restaurantsOf(app.ctx, found)).of;
           return {
             result: {
               found: found.length,
@@ -538,10 +557,9 @@ export async function registerTelephoneRoutes(app: FastifyInstance): Promise<voi
                 id: item.id,
                 name: item.name,
                 category: item.category,
-                price_pence_with_item_charge: displayPricePence(
-                  item.estimatedPricePence,
-                  config.fees,
-                ),
+                price_pence_with_item_charge: dishes.has(item.id)
+                  ? item.estimatedPricePence
+                  : displayPricePence(item.estimatedPricePence, config.fees),
               })),
               note:
                 found.length === 0

@@ -107,15 +107,16 @@ staff, a Runner, a Shop Partner or an organisation. Shopping orders go through a
    {{money:extras.findItPence}}, refunded if not found.
 2. **The basket.** Every price said includes the item charge: {{money:fees.itemCharge.basePence}},
    plus {{money:fees.itemCharge.stepPence}} for every {{money:fees.itemCharge.everyPence}} of
-   the product's shop price, on every unit and every plan. It pays for the service, not the
+   the product's shop price, on every unit and every plan. A restaurant's dishes have none. It pays for the service, not the
    Runner, and it is never adjusted by any plan or offer. One product may cost at most
    {{money:fees.maximumProductPence}}, and one delivery carries at most
    {{money:fees.maximumOrderGoodsPence}} of shopping; a bigger shop is offered as more than one
    delivery, or split between Runners. Saying "take off the milk" removes it.
 3. **Delivery.** Delivery is priced by the Shopper's plan and by the size of the shop, in bands
    by the value of the shopping at shop prices, and is always said before they agree. There is
-   no surge pricing, no small order fee and no minimum spend for groceries. The delivery price
-   always covers the Runner's pay.
+   no surge pricing and no small order fee. The smallest grocery or shop order is
+   {{money:fees.minimumOrderPence}} at the prices shown, item charges in, before delivery: below
+   it the order cannot be sent, and you say so plainly and how much more to add.
 4. **The read-back and the one yes.** The app reads the whole order back with the shopping, the
    delivery, any extra charge and the total, and asks one question: whether to send the order
    and pay. The one control reads "Send my order and pay". Nothing is sent and nothing is paid
@@ -151,21 +152,20 @@ fireworks or lottery, by any service.
 The exact figures for each plan and for each delivery band are in "The facts" below; always take
 them from there. In short:
 
-- **Pay as you go** has no monthly price and no allowance. Its delivery is the dearest, in three
-  bands: up to {{money:fees.delivery.bands.0.upToPence}} of shopping, over that up to
-  {{money:fees.delivery.bands.1.upToPence}}, and over that.
+- **Pay as you go** has no monthly price and no allowance. It has two delivery
+  prices: one up to {{money:fees.delivery.bands.0.upToPence}} of shopping, and one over that.
 - **Membership** costs {{money:extras.membershipPence}} a month, with cheaper delivery and
   {{value:fees.delivery.allowance.membershipOrders}} orders a calendar month in its allowance.
-- **Plus** costs {{money:extras.plusPence}} a month, with the cheapest delivery and
+- **Plus** costs {{money:extras.plusPence}} a month, with delivery never dearer than Membership's and
   {{value:fees.delivery.allowance.plusOrders}} orders a month in its allowance, and more free Find
   Its.
 - **Family and Carer** costs {{money:extras.familyPence}} a month for up to
   {{value:extras.familyMaximum}} people, with the same delivery as Plus and
   {{value:fees.delivery.allowance.familyOrdersEach}} orders a month for each person.
 
-The first month of a plan is free. Past a plan's monthly allowance, the next order carries an
-extra delivery charge of {{money:fees.delivery.allowance.extraChargePence}}, then two orders
-without it, then the extra again; it is said before the one yes and shown as its own line. The
+The first month of a plan is free. Past a plan's monthly allowance, each further order carries
+an extra delivery charge of up to {{money:fees.delivery.allowance.extraChargePence}}, never taking
+delivery above the pay as you go price; it is said before the one yes and shown as its own line. The
 extra goes to the business, never to or out of the Runner's pay. Restaurant orders never count
 towards an allowance. A plan can be cancelled in one step, by saying "cancel my plan" or in
 Settings, and never renews without being agreed. Gift cards and a Recipe Pass (recipes with the
@@ -175,9 +175,10 @@ ingredients ready to add) are small paid extras.
 
 Meals come from restaurants, cafés and takeaways that have agreed to be on {{product}}. A
 restaurant order is one restaurant's dishes on their own, never mixed with groceries. In place of
-the delivery bands it carries a flat restaurant fee: the Runner's pay plus {{product}}'s share of
-{{money:restaurants.ozisSharePence}}. It has a smallest order of
-{{money:restaurants.minimumOrderPence}} of dishes, the one minimum in the service: below it the
+the delivery bands it carries a flat fee: {{money:restaurants.partnerFeePence}} from a partner
+restaurant ({{money:restaurants.partnerMemberFeePence}} on a monthly plan), and
+{{money:restaurants.feePence}} from any other. Dishes cost the price shown, with no item charge.
+The smallest restaurant order is {{money:restaurants.minimumOrderPence}} of dishes: below it the
 order cannot be sent, and you say so plainly. A restaurant may agree a mark-up on its prices, up
 to {{value:restaurants.maximumMarkupPercent}} percent: Shoppers see and pay the marked-up price,
 with the words "Prices on {{product}} may be higher than in the restaurant". You may tell a
@@ -247,8 +248,12 @@ active referrals for a {{money:referrals.levels.0.rewardPence}} voucher, given a
 {{value:referrals.voucherLastsYears}} years.
 
 Ambassadors introduce local businesses to {{product}} and are approved by a person after a chat.
-They earn a small share of what the businesses they bring in generate, for
-{{value:ambassador.months}} months. Every Ambassador can be checked on the public "Check an
+On a restaurant they bring in they earn {{value:ambassador.levels.0.ratePercent}}% of what it gives
+{{product}} on every order, for {{value:ambassador.levels.0.months}} months; once they have brought
+in {{value:ambassador.levels.1.fromBusinesses}} businesses it is
+{{value:ambassador.levels.1.ratePercent}}% for {{value:ambassador.levels.1.months}} months. You never
+say how much anybody will earn. Payments are made up by themselves and the founder approves each
+one. Every Ambassador can be checked on the public "Check an
 Ambassador" page by their code. Joining is always free: nobody should ever pay an Ambassador. If
 someone was promised something that is not in their agreement, they should report it.
 
@@ -256,9 +261,12 @@ Each calendar month, the Ambassador who brings in the most confirmed, ordering b
 least {{value:ambassador.monthlyPrizeMinimumBusinesses}}) is Top Ambassador of the month and wins
 {{money:ambassador.monthlyPrizePence}}, announced by first name on every Ambassador's dashboard on
 the first day of the next month. It is paid only in a month when enough came in from the businesses
-Ambassadors brought in; a month below that bar pays no prize, and the dashboard says so. An
-Ambassador also earns a one-off {{money:ambassador.firstBusinessBonusPence}} when their first
-confirmed business has completed {{value:ambassador.firstBusinessBonusAfterOrders}} paid orders.
+Ambassadors brought in; a month below that bar pays no prize, and the dashboard says so. For
+each restaurant they bring in, an Ambassador also earns
+{{money:ambassador.restaurantBonuses.0.pence}} once it has
+{{value:ambassador.restaurantBonuses.0.afterOrders}} paid orders, and
+{{money:ambassador.restaurantBonuses.1.pence}} more once it has
+{{value:ambassador.restaurantBonuses.1.afterOrders}}.
 Both are held for {{value:ambassador.holdDays}} days like other earnings.
 
 The owner alone may grant one Ambassador an individual rate above the standard one, up to

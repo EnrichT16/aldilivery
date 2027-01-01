@@ -1,8 +1,9 @@
 /**
- * The monthly order allowance (ruling 73, Anthony, 20 October 2026): Membership includes 5
- * orders a calendar month (UK time), Plus 8, Family and Carer 5 for each person, the people an
- * organisation looks after 5; past it, the next order carries an extra £5.99 delivery charge,
- * then two orders without it, then the extra again. Pay as you go has no allowance. The Shopper
+ * The monthly order allowance (ruling 73, Anthony, 20 October 2026, re-priced 1 January 2027,
+ * ruling 107): Membership includes 6 orders a calendar month (UK time), Plus 8, Family and Carer
+ * 6 for each person, the people an organisation looks after 6; past it, every order carries an
+ * extra delivery charge of up to £1.50, which never takes delivery above the pay-as-you-go
+ * price. Pay as you go has no allowance. The Shopper
  * is told before the one yes; the extra is its own line, is in the total, is not shop goods, and
  * never changes the Runner's pay.
  */
@@ -53,8 +54,8 @@ async function pastOrders(
       shopperId: who.shopperId,
       status: options.status ?? 'delivered',
       goodsEstimatePence: 500,
-      feePence: 799,
-      totalEstimatePence: 1349,
+      feePence: 549,
+      totalEstimatePence: 1099,
       deliveryAddress: '1 High Street',
       items: [],
       ...options.extra,
@@ -110,69 +111,81 @@ function send(lines: object[], agreedTotalPence: number, who: SignedInShopper = 
 }
 
 describe('a Member past the allowance', () => {
-  it('tells the 6th order of £25 its extra £5.99 before the yes: £25 + £5 + £7.99 + £5.99 = £43.98', async () => {
+  it('tells the 7th order of £25 its extra £1.50 before the yes: £25 + £5 + £5.49 + £1.50 = £36.99', async () => {
     await onPlan(shopper, 'membership');
-    await pastOrders(shopper, 5);
+    await pastOrders(shopper, 6);
     const lines = await tenThings();
 
     const priced = await price(lines);
     expect(priced).toMatchObject({
       goodsEstimatePence: 2500,
       itemChargesPence: 500,
-      feePence: 799,
-      allowanceExtraPence: 599,
-      totalPence: 4398,
+      feePence: 549,
+      allowanceExtraPence: 150,
+      totalPence: 3699,
       allowancePlan: 'membership',
-      orderNumberThisMonth: 6,
-      ordersIncluded: 5,
+      orderNumberThisMonth: 7,
+      ordersIncluded: 6,
       allowanceWords:
-        'This is your 6th order this month. Your plan includes 5, so this one has an extra £5.99 delivery charge.',
-      inWords: expect.objectContaining({ allowanceExtra: '£5.99', total: '£43.98' }),
+        'This is your 7th order this month. Your plan includes 6, so this one has an extra £1.50 delivery charge.',
+      inWords: expect.objectContaining({ allowanceExtra: '£1.50', total: '£36.99' }),
     });
     expect(priced.explanation).toContain(
-      'This is your 6th order this month. Your plan includes 5, so this one has an extra £5.99 delivery charge.',
+      'This is your 7th order this month. Your plan includes 6, so this one has an extra £1.50 delivery charge.',
     );
 
     // The price agreed without the extra is refused, and nothing is charged.
-    const refused = await send(lines, 2500 + 500 + 799);
+    const refused = await send(lines, 2500 + 500 + 549);
     expect(refused.statusCode).toBe(400);
     expect(refused.json().error.message).toMatch(
-      /It is now £43\.98\. This is your 6th order this month\..*Nothing has been charged\./,
+      /It is now £36\.99\. This is your 7th order this month\..*Nothing has been charged\./,
     );
     expect(harness.payments.calls.filter((call) => call.kind === 'payment_intent')).toHaveLength(0);
 
-    const placed = await send(lines, 4398);
+    const placed = await send(lines, 3699);
     expect(placed.statusCode, placed.body).toBe(201);
     const order = placed.json().order as Order;
     expect(order).toMatchObject({
-      feePence: 799,
-      allowanceExtraPence: 599,
-      totalEstimatePence: 4398,
+      feePence: 549,
+      allowanceExtraPence: 150,
+      totalEstimatePence: 3699,
       // Rule Two: the Runner's pay is unchanged; the extra goes to the business.
       runnerPaymentPence: 500,
     });
     const intents = harness.payments.calls.filter((call) => call.kind === 'payment_intent');
-    expect(intents[0]!.input).toMatchObject({ amountPence: 4398 });
+    expect(intents[0]!.input).toMatchObject({ amountPence: 3699 });
 
-    // The 7th and 8th have no extra; the 9th has it again.
-    const seventh = await price(lines);
-    expect(seventh).toMatchObject({
-      orderNumberThisMonth: 7,
-      allowanceExtraPence: 0,
-      totalPence: 3799,
+    // Every order after it is the same: what pay as you go would be, and never more.
+    expect(await price(lines)).toMatchObject({
+      orderNumberThisMonth: 8,
+      allowanceExtraPence: 150,
+      totalPence: 3699,
     });
-    expect(seventh.allowanceWords).toBe(
-      'This is your 7th order this month. Your plan includes 5, and this one has no extra delivery charge.',
-    );
-    await pastOrders(shopper, 2);
-    expect(await price(lines)).toMatchObject({ orderNumberThisMonth: 9, allowanceExtraPence: 599 });
+  });
+
+  it('adds nothing, and says so, on a big shop already at the pay-as-you-go price', async () => {
+    await onPlan(shopper, 'membership');
+    await pastOrders(shopper, 6);
+    const lines = (await tenThings()).map((line) => ({ ...line, quantity: 3 }));
+    const priced = await price(lines);
+    expect(priced).toMatchObject({
+      goodsEstimatePence: 7500,
+      feePence: 999,
+      allowanceExtraPence: 0,
+      totalPence: 7500 + 1500 + 999,
+      allowanceWords:
+        'This is your 7th order this month. Your plan includes 6, and this one has no extra delivery charge.',
+    });
+    const placed = await send(lines, 7500 + 1500 + 999);
+    expect(placed.statusCode, placed.body).toBe(201);
+    expect(placed.json().order).toMatchObject({ feePence: 999, allowanceExtraPence: 0 });
   });
 
   it('keeps the extra when the till comes in, as delivery is kept, and shows it on the receipt', async () => {
     await onPlan(shopper, 'membership');
-    await pastOrders(shopper, 5);
+    await pastOrders(shopper, 6);
     const lines = await tenThings();
-    const placed = await send(lines, 4398);
+    const placed = await send(lines, 3699);
     const orderId = (placed.json().order as Order).id;
 
     const runnerResponse = await harness.app.inject({
@@ -192,10 +205,10 @@ describe('a Member past the allowance', () => {
       payload: { receiptTotalPence: 2400 },
     });
     expect(till.statusCode, till.body).toBe(200);
-    // Only the shopping moves at the till: £24 + £5 + £7.99 + £5.99.
+    // Only the shopping moves at the till: £24 + £5 + £5.49 + £1.50.
     expect(till.json().order).toMatchObject({
       receiptTotalPence: 2400,
-      finalTotalPence: 2400 + 500 + 799 + 599,
+      finalTotalPence: 2400 + 500 + 549 + 150,
     });
 
     const receipt = await harness.app.inject({
@@ -205,21 +218,21 @@ describe('a Member past the allowance', () => {
     });
     expect(receipt.statusCode).toBe(200);
     // The PDF writes the pound sign in its own encoding, so the figures are read after it.
-    expect(receipt.body).toMatch(/Delivery: .?7\.99/);
-    expect(receipt.body).toMatch(/Extra delivery charge: .?5\.99/);
+    expect(receipt.body).toMatch(/Delivery: .?5\.49/);
+    expect(receipt.body).toMatch(/Extra delivery charge: .?1\.50/);
   });
 
   it('gives a heads-up on the last order the plan includes, with no charge', async () => {
     await onPlan(shopper, 'membership');
-    await pastOrders(shopper, 4);
+    await pastOrders(shopper, 5);
     const priced = await price(await tenThings());
     expect(priced).toMatchObject({
-      orderNumberThisMonth: 5,
+      orderNumberThisMonth: 6,
       allowanceExtraPence: 0,
-      totalPence: 3799,
+      totalPence: 3549,
     });
     expect(priced.allowanceWords).toMatch(
-      /^This is your 5th order this month, the last one your plan includes\./,
+      /^This is your 6th order this month, the last one your plan includes\./,
     );
   });
 });
@@ -256,18 +269,18 @@ describe('what counts towards the allowance', () => {
 
   it('never counts a restaurant order: it has its own fee and no allowance (30 October 2026)', async () => {
     await onPlan(shopper, 'membership');
-    // Five restaurant orders this month, delivered and paid for, and four grocery orders.
+    // Five restaurant orders this month, delivered and paid for, and five grocery orders.
     await pastOrders(shopper, 5, {
       extra: { restaurantShopId: 'mama-joy', restaurantDiscountPercent: 20 },
     });
-    await pastOrders(shopper, 4);
+    await pastOrders(shopper, 5);
     const me = (
       await harness.app.inject({ method: 'GET', url: '/me', headers: shopper.authHeader })
     ).json().shopper;
-    expect(me).toMatchObject({ allowancePlan: 'membership', ordersThisMonth: 4 });
-    // The next grocery order is the 5th, still inside Membership's 5: no extra charge.
+    expect(me).toMatchObject({ allowancePlan: 'membership', ordersThisMonth: 5 });
+    // The next grocery order is the 6th, still inside Membership's 6: no extra charge.
     expect(await price(await tenThings())).toMatchObject({
-      orderNumberThisMonth: 5,
+      orderNumberThisMonth: 6,
       allowanceExtraPence: 0,
     });
     expect(
@@ -280,7 +293,7 @@ describe('what counts towards the allowance', () => {
 
   it('starts again at the start of the next month', async () => {
     await onPlan(shopper, 'membership');
-    await pastOrders(shopper, 5, { at: new Date('2026-09-15T10:00:00.000Z') });
+    await pastOrders(shopper, 6, { at: new Date('2026-09-15T10:00:00.000Z') });
     expect(await price(await tenThings())).toMatchObject({
       orderNumberThisMonth: 1,
       allowanceExtraPence: 0,
@@ -296,31 +309,31 @@ describe('every plan', () => {
     expect(await price(await tenThings())).toMatchObject({
       allowancePlan: 'plus',
       orderNumberThisMonth: 9,
-      feePence: 699,
-      allowanceExtraPence: 599,
-      totalPence: 2500 + 500 + 699 + 599,
+      feePence: 549,
+      allowanceExtraPence: 150,
+      totalPence: 2500 + 500 + 549 + 150,
     });
   });
 
-  it('counts Family and Carer for each person: 5 each', async () => {
+  it('counts Family and Carer for each person: 6 each', async () => {
     await onPlan(shopper, 'family');
     const member = await signUpShopper(harness, { displayName: 'Dad', phone: '+447700900444' });
     await onPlan(member, 'family', { familyOwnerId: shopper.shopperId });
-    // The payer's own five orders do not use up anybody else's.
-    await pastOrders(shopper, 5);
+    // The payer's own six orders do not use up anybody else's.
+    await pastOrders(shopper, 6);
     expect(await price(await tenThings(), member)).toMatchObject({
       allowancePlan: 'family',
       orderNumberThisMonth: 1,
       allowanceExtraPence: 0,
     });
     const payer = await price(await tenThings());
-    expect(payer).toMatchObject({ orderNumberThisMonth: 6, allowanceExtraPence: 599 });
+    expect(payer).toMatchObject({ orderNumberThisMonth: 7, allowanceExtraPence: 150 });
     expect(payer.allowanceWords).toBe(
-      'This is your 6th order this month. Your plan includes 5 for each person, so this one has an extra £5.99 delivery charge.',
+      'This is your 7th order this month. Your plan includes 6 for each person, so this one has an extra £1.50 delivery charge.',
     );
   });
 
-  it('gives the people an organisation looks after Membership’s 5', async () => {
+  it('gives the people an organisation looks after Membership’s 6', async () => {
     const organisation = await harness.repository.organisations.create({
       name: 'Medway Care',
       contactName: 'Sam',
@@ -329,11 +342,11 @@ describe('every plan', () => {
     await harness.repository.shoppers.update(shopper.shopperId, {
       organisationId: organisation.id,
     });
-    await pastOrders(shopper, 5);
+    await pastOrders(shopper, 6);
     expect(await price(await tenThings())).toMatchObject({
       deliveryPlan: 'membership',
       allowancePlan: 'membership',
-      allowanceExtraPence: 599,
+      allowanceExtraPence: 150,
     });
   });
 
@@ -341,10 +354,10 @@ describe('every plan', () => {
     await pastOrders(shopper, 20);
     expect(await price(await tenThings())).toMatchObject({
       allowancePlan: 'payg',
-      feePence: 1099,
+      feePence: 699,
       allowanceExtraPence: 0,
       allowanceWords: null,
-      totalPence: 2500 + 500 + 1099,
+      totalPence: 2500 + 500 + 699,
     });
     await harness.repository.shoppers.update(shopper.shopperId, {
       freeMonthUntil: new Date('2026-11-01T10:00:00.000Z'),

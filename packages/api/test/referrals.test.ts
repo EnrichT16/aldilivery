@@ -92,6 +92,22 @@ async function staffToken(role: string, username: string): Promise<Record<string
   return { 'x-staff-token': token };
 }
 
+/** The founder, signed in as himself: his yes alone sends an Ambassador's payment (ruling 107). */
+async function ownerToken(): Promise<Record<string, string>> {
+  await post(
+    '/staff/owner',
+    { name: 'Anthony', username: 'anthony', password: 'a long password', passcode: '123456#' },
+    STAFF,
+  );
+  const signedIn = await post(
+    '/staff/sign-in',
+    { username: 'anthony', password: 'a long password', passcode: '123456#', remember: true },
+    { 'cf-ipcountry': 'GB' },
+  );
+  expect(signedIn.statusCode, signedIn.body).toBe(200);
+  return { 'x-staff-token': signedIn.json().token as string };
+}
+
 let personCount = 0;
 
 /** A referred Shopper, made directly, with or without an order delivered. */
@@ -115,7 +131,7 @@ async function referredShopper(referrer: { kind: ReferralKind; id: string }, del
       shopperId: shopper.id,
       status: 'delivered',
       goodsEstimatePence: 1000,
-      feePence: 1099,
+      feePence: 699,
       totalEstimatePence: 2099,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       items: [],
@@ -325,7 +341,7 @@ describe('what active means', () => {
       shopperId: ada.shopperId,
       status: 'delivered',
       goodsEstimatePence: 1000,
-      feePence: 1099,
+      feePence: 699,
       totalEstimatePence: 2099,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       items: [],
@@ -514,8 +530,8 @@ describe('Ozi Ambassadors', () => {
       shopperId: shopper.id,
       status: 'delivered',
       goodsEstimatePence: pricePence * quantity,
-      feePence: 1099,
-      totalEstimatePence: pricePence * quantity + 1099,
+      feePence: 699,
+      totalEstimatePence: pricePence * quantity + 699,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       ...(restaurantDiscountPercent !== undefined
         ? { restaurantShopId: shopId, restaurantDiscountPercent }
@@ -536,10 +552,10 @@ describe('Ozi Ambassadors', () => {
       expect.objectContaining({
         joined: false,
         link: null,
-        profitShareWords: '2%',
-        branchShareWords: '0.5%',
+        profitShareWords: '5%',
+        branchShareWords: '1.25%',
         planShareWords: '5%',
-        months: 12,
+        months: 6,
       }),
     );
     // A link used before they opted in ties nothing.
@@ -589,7 +605,7 @@ describe('Ozi Ambassadors', () => {
     expect((await harness.repository.partnerShops.findById(second.id))?.ambassadorId).toBeNull();
   });
 
-  it('earns 1% of the item charges on a shop’s orders, once, for 12 months from approval', async () => {
+  it('earns 1% of the item charges on a shop’s orders, once, for the months of their level from approval', async () => {
     const ada = await ambassador();
     await optIn(ada.authHeader);
     const shop = await joinShop({ ambassador: ada.via });
@@ -608,37 +624,36 @@ describe('Ozi Ambassadors', () => {
     );
     expect(await creditAmbassadorShares(harness.app.ctx, order)).toEqual([]);
 
-    // Twelve months on, nothing more.
-    const late = await orderFrom(shop.id, 1200, 20, new Date('2027-11-10T10:00:00.000Z'));
+    // Six months on (ruling 107), nothing more.
+    const late = await orderFrom(shop.id, 1200, 20, new Date('2027-05-10T10:00:00.000Z'));
     expect(await creditAmbassadorShares(harness.app.ctx, late)).toEqual([]);
-    const nearly = await orderFrom(shop.id, 1200, 20, new Date('2027-11-10T09:00:00.000Z'));
+    const nearly = await orderFrom(shop.id, 1200, 20, new Date('2027-05-10T09:00:00.000Z'));
     expect(await creditAmbassadorShares(harness.app.ctx, nearly)).toHaveLength(1);
 
     const summary = await ambassadorSummary(harness.app.ctx, 'shopper', ada.shopperId);
-    // 60p of shares; and this, their first confirmed business, has now completed four paid
-    // orders, so the one-off £10 first-business bonus is due too (ruling 91).
+    // 60p of shares, and no bonus: those are for restaurants (ruling 107).
     const shares = (await harness.repository.ambassadors.listFor('shopper', ada.shopperId)).filter(
       (row) => row.kind === 'share',
     );
     expect(shares.reduce((sum, row) => sum + row.amountPence, 0)).toBe(60);
-    expect(summary.earnedPence).toBe(60 + 1000);
+    expect(summary.earnedPence).toBe(60);
   });
 
-  it('earns 2% of a restaurant’s mark-up and 2% of its discount, never the item charges', async () => {
+  it('earns 5% of a restaurant’s mark-up and 5% of its discount, never the item charges', async () => {
     const ada = await ambassador();
     await optIn(ada.authHeader);
     const cafe = await joinShop({ ambassador: ada.via, kind: 'food', about: 'Breakfasts.' });
     await approve(cafe.id);
-    // Anthony's final ruling (30 October 2026): a £10 dish, 50% mark-up and 20% discount. The
-    // Shopper pays £15, the Runner £8: 2% of the £5 mark-up and 2% of the £2 discount, 14p.
+    // The founder's example, at the rate of ruling 107: a £10 dish, 50% mark-up and 20% discount. The
+    // Shopper pays £15, the Runner £8: 5% of the £5 mark-up and 5% of the £2 discount, 35p.
     const order = await orderFrom(cafe.id, 1500, 1, undefined, 20);
     const shopper = order.shopperId;
     const kept = await harness.repository.orders.create({
       shopperId: shopper,
       status: 'delivered',
       goodsEstimatePence: 1500,
-      feePence: 1200,
-      totalEstimatePence: 1500 + 150 + 1200,
+      feePence: 399,
+      totalEstimatePence: 1500 + 399,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       restaurantShopId: cafe.id,
       restaurantDiscountPercent: 20,
@@ -655,7 +670,7 @@ describe('Ozi Ambassadors', () => {
     });
     await harness.repository.orders.update(kept.id, { deliveredAt: harness.now() });
     const [entry] = await creditAmbassadorShares(harness.app.ctx, kept);
-    expect(entry).toEqual(expect.objectContaining({ profitPence: 700, amountPence: 14 }));
+    expect(entry).toEqual(expect.objectContaining({ profitPence: 700, amountPence: 35 }));
   });
 
   it('earns 1% of a grocery shop’s item charges, mark-up and discount', async () => {
@@ -671,8 +686,8 @@ describe('Ozi Ambassadors', () => {
       shopperId: order.shopperId,
       status: 'delivered',
       goodsEstimatePence: 30_000,
-      feePence: 1499,
-      totalEstimatePence: 30_000 + 3000 + 1499,
+      feePence: 999,
+      totalEstimatePence: 30_000 + 3000 + 999,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       items: [
         {
@@ -690,25 +705,25 @@ describe('Ozi Ambassadors', () => {
     expect(entry).toEqual(expect.objectContaining({ profitPence: 15_000, amountPence: 150 }));
   });
 
-  it('earns 2% of a restaurant’s discount, never its item charges or the restaurant fee', async () => {
+  it('earns 5% of a restaurant’s discount, never its item charges or the restaurant fee', async () => {
     const ada = await ambassador();
     await optIn(ada.authHeader);
     const cafe = await joinShop({ ambassador: ada.via, kind: 'food', about: 'Breakfasts.' });
     await approve(cafe.id);
     // Restaurants pay no commission (Anthony, 30 October 2026, changed the same day). Ten £9
-    // dishes, £90, at a 20% discount: £18 of discount, and 2% of it 36p. The £10 of item charges
+    // dishes, £90, at a 20% discount: £18 of discount, and 5% of it 90p. The £10 of item charges
     // and the restaurant fee are never in it.
     const [entry] = await creditAmbassadorShares(
       harness.app.ctx,
       await orderFrom(cafe.id, 900, 10, undefined, 20),
     );
-    expect(entry).toEqual(expect.objectContaining({ profitPence: 1800, amountPence: 36 }));
-    // The founder's example: one £10 dish at 20%, a £2 margin, 2% of it 4p.
+    expect(entry).toEqual(expect.objectContaining({ profitPence: 1800, amountPence: 90 }));
+    // The founder's example: one £10 dish at 20%, a £2 margin, 5% of it 10p.
     const [one] = await creditAmbassadorShares(
       harness.app.ctx,
       await orderFrom(cafe.id, 1000, 1, undefined, 20),
     );
-    expect(one).toEqual(expect.objectContaining({ profitPence: 200, amountPence: 4 }));
+    expect(one).toEqual(expect.objectContaining({ profitPence: 200, amountPence: 10 }));
     // With no discount agreed, nothing.
     expect(
       await creditAmbassadorShares(
@@ -905,8 +920,8 @@ describe('Ambassador money is tamper-proof (ruled 30 October 2026)', () => {
       shopperId: shopper.id,
       status: 'delivered',
       goodsEstimatePence: 1200 * quantity,
-      feePence: 1099,
-      totalEstimatePence: 1200 * quantity + 1099,
+      feePence: 699,
+      totalEstimatePence: 1200 * quantity + 699,
       deliveryAddress: '1 High Street, Gillingham ME7 1AA',
       items: [{ catalogueItemId: item.id, name: item.name, quantity, estimatedPricePence: 1200 }],
     });
@@ -1058,7 +1073,22 @@ describe('Ambassador money is tamper-proof (ruled 30 October 2026)', () => {
 
     const sent = await post('/ambassador/withdraw', {}, ada.authHeader);
     expect(sent.statusCode, sent.body).toBe(200);
-    expect(sent.json()).toEqual(expect.objectContaining({ status: 'sent', amountPence: 1200 }));
+    // Nothing goes until the founder says yes (ruling 107).
+    expect(sent.json()).toEqual(
+      expect.objectContaining({ status: 'waiting_approval', amountPence: 1200 }),
+    );
+    expect(sent.json().message).toMatch(/The founder approves every payment before it is sent\.$/);
+    expect(harness.payments.calls.some((call) => call.kind === 'transfer')).toBe(false);
+    const [asked] = await harness.repository.ambassadors.listWithdrawalsFor(
+      'shopper',
+      ada.shopperId,
+    );
+    const yes = await post(
+      `/staff/ambassadors/withdrawals/${asked!.id}/approve`,
+      { by: 'Anthony' },
+      await ownerToken(),
+    );
+    expect(yes.statusCode, yes.body).toBe(200);
     const transfer = harness.payments.calls.filter((call) => call.kind === 'transfer').at(-1);
     expect(transfer?.input).toEqual(expect.objectContaining({ amountPence: 1200 }));
     expect(await summary(ada.shopperId)).toEqual(
@@ -1122,8 +1152,11 @@ describe('Ambassador money is tamper-proof (ruled 30 October 2026)', () => {
     expect(sent.statusCode, sent.body).toBe(200);
   });
 
-  it('holds a withdrawal over £500 in a month, or from somebody flagged, for staff to approve', async () => {
+  it('holds a withdrawal over £500 in a month, or from somebody flagged, even with the founder’s yes to each switched off', async () => {
     const { ada, shop } = await tiedShop();
+    // As before ruling 107: only a large or flagged one waits, and staff may approve it.
+    const ctx = harness.app.ctx as unknown as { config: { ambassador: object } };
+    ctx.config.ambassador = { ...ctx.config.ambassador, ownerApprovesEveryPayment: false };
     await post('/ambassador/bank', {}, { ...ada.authHeader, origin: 'http://localhost:5173' });
     await earn(ada.shopperId, shop.id, 60_000);
     const asked = await post('/ambassador/withdraw', {}, ada.authHeader);

@@ -183,7 +183,7 @@ export type TalkAction =
           name: string;
           category: string;
           estimatedPricePence: number;
-          restaurant: { shopId: string; name: string; markedUp: boolean } | null;
+          restaurant: { shopId: string; name: string; markedUp: boolean; partner: boolean } | null;
         };
         quantity: number;
       }>;
@@ -1097,7 +1097,12 @@ export async function registerOziRoutes(app: FastifyInstance): Promise<void> {
                   category: item.category,
                   estimatedPricePence: item.estimatedPricePence,
                   restaurant: ref
-                    ? { shopId: ref.shopId, name: ref.name, markedUp: (ref.markupPercent ?? 0) > 0 }
+                    ? {
+                        shopId: ref.shopId,
+                        name: ref.name,
+                        markedUp: (ref.markupPercent ?? 0) > 0,
+                        partner: ref.discountPercent >= config.restaurants.preferredDiscountPercent,
+                      }
                     : null,
                 },
                 quantity,
@@ -1360,7 +1365,10 @@ export async function registerOziRoutes(app: FastifyInstance): Promise<void> {
         // Nothing heard from the model, and nothing done (13 November 2026): they are told so
         // plainly, with the reason, and it is logged. No older part answers in its place.
         if (actions.length === 0 && sent.length === 0) {
-          request.log.error({ account, health: modelHealth().lastError }, 'The model gave no answer.');
+          request.log.error(
+            { account, health: modelHealth().lastError },
+            'The model gave no answer.',
+          );
           sayFailed(failureWords(now()));
           return;
         }

@@ -16,6 +16,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import {
+  ambassadorLevelFor,
+  ambassadorLevelsWords,
   deliverySteps,
   ordinalWord,
   deliveryStepsWords,
@@ -23,8 +25,10 @@ import {
   normalisePhrase,
   phraseFingerprint,
   phraseWithoutName,
+  restaurantBonusesWords,
   rewardWords,
   shareWords,
+  standardRatePercent,
   type PhraseNames,
   type StoreConfig,
 } from '@aldilivery/core';
@@ -111,7 +115,9 @@ export const BLANKS = [
   // Restaurant pricing (Anthony, 30 October 2026), from `restaurants` in the settings: the flat
   // restaurant fee, the smallest restaurant order, and the discount for a Preferred Partner.
   'restaurantFee',
-  'largeRestaurantFee',
+  'partnerRestaurantFee',
+  'memberRestaurantFee',
+  'minimumOrder',
   'restaurantMinimum',
   'preferredDiscount',
   'spotlight',
@@ -132,6 +138,8 @@ export const BLANKS = [
   'ambassadorGroceryShare',
   'ambassadorBranch',
   'ambassadorPlan',
+  'ambassadorLevels',
+  'ambassadorBonuses',
   'ambassadorMonths',
   'ambassadorHold',
   'ambassadorMinimum',
@@ -270,7 +278,7 @@ export function fillIn(
     // below the dearest (up to {largeUpTo}) and {fee} the dearest, over {largeUpTo}. Members pay
     // {memberFee} up to {largeUpTo} and {memberLargeFee} over; Plus and Family and Carer {plusFee}
     // and {plusLargeFee}. {paygDelivery}, {memberDelivery} and {plusDelivery} say a whole plan's
-    // prices in one phrase: "£10.99 for shopping up to £30.00, £12.99 up to £60.00, and £14.99
+    // prices in one phrase: "£6.99 for shopping up to £60.00, and £9.99
     // over £60.00".
     fee: money(paygSteps[paygSteps.length - 1]!.pence),
     smallFee: money(paygSteps[0]!.pence),
@@ -318,7 +326,9 @@ export function fillIn(
     freeShops: String(config.extras.partners.freeListingCount),
     freeProducts: String(config.extras.partners.freeProductLimit),
     restaurantFee: money(config.restaurants.feePence).replace(/\.00$/, ''),
-    largeRestaurantFee: money(config.restaurants.largeOrderFeePence).replace(/\.00$/, ''),
+    partnerRestaurantFee: money(config.restaurants.partnerFeePence),
+    memberRestaurantFee: money(config.restaurants.partnerMemberFeePence),
+    minimumOrder: money(config.fees.minimumOrderPence).replace(/\.00$/, ''),
     restaurantMinimum: money(config.restaurants.minimumOrderPence).replace(/\.00$/, ''),
     preferredDiscount: `${config.restaurants.preferredDiscountPercent}%`,
     spotlight: money(config.extras.spotlightPence),
@@ -340,13 +350,15 @@ export function fillIn(
     firstLevel: String(config.referrals.levels[0]?.activeReferrals ?? 0),
     activeShare: `${Math.round(config.referrals.minimumActiveShare * 100)}%`,
     // Anthony's final ruling (30 October 2026): a restaurant's share, and a grocery shop's.
-    ambassadorShare: shareWords(config.ambassador.restaurantMarkupShare),
+    ambassadorShare: `${standardRatePercent(config.ambassador)}%`,
+    ambassadorLevels: ambassadorLevelsWords(config.ambassador),
+    ambassadorBonuses: restaurantBonusesWords(config.ambassador, config.store.currencySymbol),
     ambassadorGroceryShare: shareWords(config.ambassador.groceryItemChargeShare),
     ambassadorBranch: shareWords(
-      config.ambassador.restaurantMarkupShare * config.ambassador.branchShareFactor,
+      (standardRatePercent(config.ambassador) / 100) * config.ambassador.branchShareFactor,
     ),
     ambassadorPlan: shareWords(config.ambassador.planShare),
-    ambassadorMonths: String(config.ambassador.months),
+    ambassadorMonths: String(ambassadorLevelFor(0, config.ambassador).months),
     ambassadorHold: `${config.ambassador.holdDays} days`,
     ambassadorMinimum: rewardWords(
       config.ambassador.payoutMinimumPence,

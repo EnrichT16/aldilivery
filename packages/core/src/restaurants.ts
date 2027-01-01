@@ -5,16 +5,14 @@
  *
  * For an order from a food partner (a restaurant, café or takeaway; never a shop or a service):
  *
- * - Dishes are priced at the restaurant's own shop price. Nothing is added to the dish for the
- *   Shopper beyond the normal item charge, which applies to every dish, unchanged (Rule Three).
- * - A flat restaurant fee replaces the grocery delivery bands. The Runner's pay comes out of it
- *   as on every delivery (Rule Two); the rest is Ozi's. Changed 30 October 2026 (Anthony, big
- *   restaurant orders): Ozi's share (`ozisSharePence`, £7) is the one figure configured, and the
- *   fee is always the Runner's pay plus it, so Ozi always keeps £7: £12 on an ordinary order
- *   (£5 Runner pay), £14 on an order of £120 or more, whose Runner is paid £7 (Rule Two,
- *   `fees.largeOrderFromPence`). The fee is never configured on its own.
- * - The smallest restaurant order is `minimumOrderPence` (£10) of dishes at shop prices. Below
- *   it, the order cannot be sent, and the Shopper is told so plainly.
+ * - Changed 1 January 2027 (ruling 107, Anthony, docs/changes/price-model-2027.md): a dish costs
+ *   the restaurant's own menu price, with NO item charge on top, and a flat fee in place of
+ *   delivery: `partnerFeePence` (£3.99) from a restaurant that gives Ozi the partner discount
+ *   (`preferredDiscountPercent`), or `partnerMemberFeePence` (£2.99) on any monthly plan; and
+ *   `feePence` (£6.99) from a restaurant with no such deal, on every plan. The Runner is paid as
+ *   always (Rule Two): from a partner, the fee and Ozi's discount together cover it.
+ * - The smallest restaurant order is `minimumOrderPence` (£12) of dishes. Below it, the order
+ *   cannot be sent, and the Shopper is told so plainly.
  * - Restaurants pay Ozi no commission. A restaurant may instead agree a discount for Ozi: it
  *   sells to Ozi at its shop price less that percentage. The Shopper still sees and pays the
  *   shop price; the Runner pays the restaurant the discounted amount at the counter; Ozi keeps
@@ -22,8 +20,7 @@
  * - Mark-up (Anthony's final ruling, 30 October 2026): a partner, a restaurant or a grocery shop,
  *   may also have an agreed mark-up percentage, recorded by staff (0 unless set, at most
  *   `maximumMarkupPercent`, 100%). The Shopper sees and pays the shop price with the mark-up on
- *   it (`markedUpPricePence`: £10 at 50% is £15), the item charge is worked out on that shown
- *   price, then the fee. The Runner pays the counter price, the shop price less the discount.
+ *   it (`markedUpPricePence`: £10 at 50% is £15), then the fee. The Runner pays the counter price, the shop price less the discount.
  *   Ozi keeps the mark-up and the discount. Where a mark-up applies, Shoppers are told "Prices
  *   on Ozi may be higher than in the restaurant" (`markupDisclosureWords`).
  * - A restaurant whose agreed discount is at least `preferredDiscountPercent` (20%) is an Ozi
@@ -37,7 +34,6 @@ import {
   assertProductAllowed,
   BasketOverMaximumError,
   carriedGoodsPence,
-  itemChargesForLines,
   type BasketPricing,
   type DeliveryFees,
   type DeliveryPlan,
@@ -46,15 +42,13 @@ import {
 
 /** What restaurant pricing reads from config/store.json. */
 export interface RestaurantSettings {
-  /** What Ozi keeps of every restaurant fee (£7): the one configured figure. */
-  readonly ozisSharePence: number;
-  /** The restaurant fee on an ordinary order: the Runner's five pounds plus Ozi's share (£12). */
+  /** The fee in place of delivery from a restaurant with no partner deal (£6.99). */
   readonly feePence: number;
-  /** The restaurant fee on a large order: the large-order Runner pay plus Ozi's share (£14). */
-  readonly largeOrderFeePence: number;
-  /** Dishes at shop prices from which the large-order fee applies (`fees.largeOrderFromPence`). */
-  readonly largeOrderFromPence: number;
-  /** The smallest restaurant order, in dishes at shop prices (£10). */
+  /** The fee from a partner restaurant, one giving at least `preferredDiscountPercent` (£3.99). */
+  readonly partnerFeePence: number;
+  /** The fee from a partner restaurant for a Shopper on a monthly plan (£2.99). */
+  readonly partnerMemberFeePence: number;
+  /** The smallest restaurant order, in dishes at shop prices (£12). */
   readonly minimumOrderPence: number;
   /** An agreed discount of at least this makes a restaurant a Preferred Partner (20%). */
   readonly preferredDiscountPercent: number;
@@ -158,37 +152,23 @@ export function shopPriceFromCounterPence(
   return Math.round((counterPaidPence * 100) / (100 - expected.discountPercent));
 }
 
-/**
- * The restaurant fee for a Runner paid this much: their pay plus Ozi's share, so Ozi always
- * keeps the same (Anthony, 30 October 2026).
- */
-export function restaurantFeeForRunnerPay(
-  settings: Pick<RestaurantSettings, 'ozisSharePence'>,
-  runnerPaymentPence: number,
-): number {
-  return runnerPaymentPence + settings.ozisSharePence;
-}
+/** The three restaurant fees, as every function that needs them reads them. */
+export type RestaurantFees = Pick<
+  RestaurantSettings,
+  'feePence' | 'partnerFeePence' | 'partnerMemberFeePence'
+>;
 
 /**
- * The restaurant fee on this much paid at the counter: £12, or £14 from £120, where the Runner
- * is paid the large-order £7 (Rule Two). Counted, like the Runner's pay, on what the Runner pays
- * at the counter, never the marked-up price (30 October 2026).
+ * The restaurant fee (ruling 107): £3.99 from a partner restaurant, £2.99 from one on a monthly
+ * plan, and £6.99 from a restaurant with no deal. Never the size, the time or the distance.
  */
 export function restaurantFeePence(
-  settings: Pick<RestaurantSettings, 'feePence' | 'largeOrderFeePence' | 'largeOrderFromPence'>,
-  goodsPence: number,
+  settings: RestaurantFees,
+  partner: boolean,
+  plan: DeliveryPlan,
 ): number {
-  return goodsPence >= settings.largeOrderFromPence
-    ? settings.largeOrderFeePence
-    : settings.feePence;
-}
-
-/** The restaurant fee split: the Runner's pay, and Ozi's share, which is always the same. */
-export function restaurantFeeShares(
-  settings: Pick<RestaurantSettings, 'ozisSharePence'>,
-  runnerPaymentPence: number,
-): { runnerPence: number; ozisPence: number } {
-  return { runnerPence: runnerPaymentPence, ozisPence: settings.ozisSharePence };
+  if (!partner) return settings.feePence;
+  return plan === 'payg' ? settings.partnerFeePence : settings.partnerMemberFeePence;
 }
 
 /** Whether a restaurant with this agreed discount is an Ozi Preferred Partner. */
@@ -224,13 +204,10 @@ export const RESTAURANT_MIXED_WORDS =
 
 /** The restaurant fee in one plain phrase, for the screens, the terms and Ozi. */
 export function restaurantFeeWords(
-  settings: Pick<
-    RestaurantSettings,
-    'feePence' | 'largeOrderFeePence' | 'largeOrderFromPence' | 'minimumOrderPence'
-  >,
+  settings: RestaurantFees & Pick<RestaurantSettings, 'minimumOrderPence'>,
   formatMoney: (pence: number) => string,
 ): string {
-  return `A restaurant, café or takeaway order has a flat restaurant fee of ${shortMoney(settings.feePence, formatMoney)} in place of delivery (${shortMoney(settings.largeOrderFeePence, formatMoney)} for ${shortMoney(settings.largeOrderFromPence, formatMoney)} of dishes or more), and the smallest order is ${shortMoney(settings.minimumOrderPence, formatMoney)} of dishes.`;
+  return `A restaurant, café or takeaway order costs the dishes at the prices shown, with no item charge, and a flat fee in place of delivery: ${formatMoney(settings.partnerFeePence)} from a partner restaurant (${formatMoney(settings.partnerMemberFeePence)} on a monthly plan), or ${formatMoney(settings.feePence)} from any other. The smallest order is ${shortMoney(settings.minimumOrderPence, formatMoney)} of dishes.`;
 }
 
 /**
@@ -243,24 +220,20 @@ export function preferredRankingWords(assistantName: string): string {
 }
 
 /**
- * Price a restaurant basket: dishes at shop prices, the normal item charge on every dish, and
- * the flat restaurant fee in place of delivery (£14 from £120 of dishes, £12 below). No allowance extra: the restaurant fee is the
- * whole delivery charge. Refuses a dish over the most any one product may cost, a basket over
- * the most one order carries, and a basket below the smallest restaurant order.
+ * Price a restaurant basket (ruling 107): dishes at the prices shown, no item charge, and the
+ * flat fee in place of delivery. Refuses a dish over the most any one product may cost, a basket
+ * over the most one order carries, and a basket below the smallest restaurant order.
  */
 export function priceRestaurantBasket(
   lines: readonly PricedUnitLine[],
   plan: DeliveryPlan,
   fees: DeliveryFees,
-  settings: Pick<
-    RestaurantSettings,
-    'feePence' | 'largeOrderFeePence' | 'largeOrderFromPence' | 'minimumOrderPence'
-  >,
+  settings: RestaurantFees & Pick<RestaurantSettings, 'minimumOrderPence'>,
+  partner: boolean,
 ): BasketPricing {
   for (const line of lines) assertProductAllowed(line.shopPricePence, fees);
   const goodsPence = lines.reduce((sum, line) => sum + line.shopPricePence * line.quantity, 0);
-  // What the Runner pays at the counter decides the most one order carries and the large-order
-  // fee, as it decides the Runner's pay (30 October 2026); the smallest order is the dishes.
+  // What the Runner pays at the counter decides the most one order carries (30 October 2026).
   const carriedPence = carriedGoodsPence(lines);
   if (carriedPence > fees.maximumOrderGoodsPence) {
     throw new BasketOverMaximumError(carriedPence, fees.maximumOrderGoodsPence);
@@ -268,14 +241,13 @@ export function priceRestaurantBasket(
   if (goodsPence < settings.minimumOrderPence) {
     throw new RestaurantBelowMinimumError(goodsPence, settings.minimumOrderPence);
   }
-  const itemChargesPence = itemChargesForLines(lines, fees);
-  const feePence = restaurantFeePence(settings, carriedPence);
+  const feePence = restaurantFeePence(settings, partner, plan);
   return {
     goodsPence,
-    itemChargesPence,
+    itemChargesPence: 0,
     feePence,
     allowanceExtraPence: 0,
-    totalPence: goodsPence + itemChargesPence + feePence,
+    totalPence: goodsPence + feePence,
     plan,
   };
 }

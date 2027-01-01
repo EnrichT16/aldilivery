@@ -177,6 +177,13 @@ export class RestaurantMinimumError extends ApiError {
   }
 }
 
+/** A grocery or shop order below the smallest order (ruling 107). It cannot be sent. */
+export class MinimumOrderError extends ApiError {
+  constructor(message: string, shoppingPence: number, minimumPence: number) {
+    super(422, 'order_minimum', message, { shoppingPence, minimumPence });
+  }
+}
+
 /**
  * Restaurant dishes with other shopping, or dishes from two restaurants, in one basket (Anthony,
  * 30 October 2026): each restaurant order goes on its own. The words are `RESTAURANT_MIXED_WORDS`.

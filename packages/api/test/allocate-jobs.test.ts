@@ -86,7 +86,7 @@ async function paidOrder(patch: Partial<Order> = {}): Promise<string> {
     shopperId: shopper.shopperId,
     status: 'paid',
     goodsEstimatePence: 1000,
-    feePence: 1099,
+    feePence: 699,
     totalEstimatePence: 2099,
     deliveryAddress: '12 Example Street, Gillingham, ME7 1AA',
     latitude: 52.4862,

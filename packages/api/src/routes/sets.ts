@@ -18,7 +18,12 @@ import { z } from 'zod';
 
 import { requireSession, requireStaff } from '../app.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../errors.js';
-import { priceLines, RESTAURANT_SET_WORDS, restaurantsOf } from '../services/basket.js';
+import {
+  assertMinimumOrder,
+  priceLines,
+  RESTAURANT_SET_WORDS,
+  restaurantsOf,
+} from '../services/basket.js';
 import { deliveryPlanFor } from '../services/plans.js';
 import { runDueSets, sendDueNotices } from '../services/set-runner.js';
 import { firstFireAt, isSkipInstruction, noticeDueAt } from '../services/sets.js';
@@ -81,6 +86,7 @@ export async function registerSetRoutes(app: FastifyInstance): Promise<void> {
       config.fees,
       shopper ? await deliveryPlanFor(app.ctx, shopper, now()) : 'payg',
     );
+    assertMinimumOrder(priced, config);
 
     // Sending and paying by itself needs a saved card of the Shopper's own.
     if (input.autoSend) {

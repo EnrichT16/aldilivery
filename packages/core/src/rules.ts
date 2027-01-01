@@ -49,8 +49,9 @@ export const AGE_RESTRICTED_GOODS_ALLOWED = false;
 /**
  * Rule Four, expressed as an absence.
  *
- * There is no surge multiplier, no small order fee and no minimum spend anywhere in this
- * codebase. Delivery depends only on the plan and the shop total — see `deliveryFeePence`,
+ * There is no surge multiplier and no small order fee anywhere in this codebase. Since 1 January
+ * 2027 (ruling 107) there is a smallest order, `fees.minimumOrderPence`; nothing is ever charged
+ * for a small one, and this stays what a smaller basket pays on top. Delivery depends only on the plan and the shop total — see `deliveryFeePence`,
  * whose signature accepts no time, no distance, no demand and no order history, which is what makes surge pricing unrepresentable rather than merely
  * forbidden.
  */

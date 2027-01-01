@@ -199,9 +199,7 @@
         "is there an order allowance",
         "what is the extra delivery charge"
       ],
-      "replies": [
-        "Each person you support has {memberOrders} orders a month on Membership delivery. After that, the next order has an extra {allowanceExtra} delivery charge, and so does every {allowanceEvery} order after it. They are always told before they say yes."
-      ]
+      "replies": ["Each person you support has {memberOrders} orders a month on Membership delivery. After that, delivery is the normal pay-as-you-go price. They are always told before they say yes."]
     },
     {
       "id": "org-what-is-the-biggest-order",

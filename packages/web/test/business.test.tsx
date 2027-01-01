@@ -391,7 +391,7 @@ describe('an organisation', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/pays us its own fee for you, £10\.00 a month/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Your delivery becomes the Membership price: £7\.99/),
+      screen.getByText(/Your delivery becomes the Membership price: £5\.49/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

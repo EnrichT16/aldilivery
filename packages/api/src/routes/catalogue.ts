@@ -80,11 +80,18 @@ const searchSchema = z.object({
 
 /** The restaurant a dish is from, as the screen needs it: its id and name, or null. */
 function restaurantFields(
-  ref: { shopId: string; name: string; markupPercent?: number } | undefined,
+  ref:
+    { shopId: string; name: string; markupPercent?: number; discountPercent?: number } | undefined,
+  partnerDiscountPercent: number,
 ) {
   // Whether its prices carry an agreed mark-up (30 October 2026), so the basket can say so.
   return ref
-    ? { shopId: ref.shopId, name: ref.name, markedUp: (ref.markupPercent ?? 0) > 0 }
+    ? {
+        shopId: ref.shopId,
+        name: ref.name,
+        markedUp: (ref.markupPercent ?? 0) > 0,
+        partner: (ref.discountPercent ?? 0) >= partnerDiscountPercent,
+      }
     : null;
 }
 
@@ -130,7 +137,10 @@ export async function registerCatalogueRoutes(app: FastifyInstance): Promise<voi
         estimatedPricePence: item.estimatedPricePence,
         source: item.source,
         lastSeenAt: item.lastSeenAt,
-        restaurant: restaurantFields(restaurants.of.get(item.id)),
+        restaurant: restaurantFields(
+          restaurants.of.get(item.id),
+          config.restaurants.preferredDiscountPercent,
+        ),
       })),
     };
   });
@@ -170,7 +180,13 @@ export async function registerCatalogueRoutes(app: FastifyInstance): Promise<voi
     const restaurants = await restaurantsOf(app.ctx, [item]);
     return {
       found: true,
-      item: { ...item, restaurant: restaurantFields(restaurants.of.get(item.id)) },
+      item: {
+        ...item,
+        restaurant: restaurantFields(
+          restaurants.of.get(item.id),
+          config.restaurants.preferredDiscountPercent,
+        ),
+      },
     };
   });
 }

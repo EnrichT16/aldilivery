@@ -1,6 +1,6 @@
 /**
- * Top Ambassador of the month and the first-business bonus (Anthony, 2 November 2026, ruling
- * 91): the pure sums and the words, and the figures in config/store.json.
+ * Top Ambassador of the month (Anthony, 2 November 2026, ruling 91) and the restaurant bonuses
+ * (1 January 2027, ruling 107): the pure sums and the words, and the figures in config/store.json.
  */
 
 import { readFileSync } from 'node:fs';
@@ -9,8 +9,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   decideMonthlyPrize,
-  firstBusinessBonusDue,
-  firstBusinessBonusWords,
   lastMonthPrizeWords,
   monthAfter,
   monthBefore,
@@ -21,6 +19,9 @@ import {
   prizeMonthRuns,
   prizeStandingWords,
   prizeTermsWords,
+  restaurantBonusesDue,
+  restaurantBonusesWords,
+  restaurantBonusProgressWords,
   ukMonthKey,
 } from '../src/ambassador-prizes.js';
 import { parseStoreConfig } from '../src/config.js';
@@ -137,7 +138,7 @@ describe('net income from Ambassador-brought businesses', () => {
     ).toBe(1099 - 500 + 599 + 150 + 300 + 200 - 56 - 7 - 100);
   });
 
-  it('is never below nothing, and a fee below the Runner adds nothing', () => {
+  it('is never below nothing, and counts a fee below the Runner against the discount (ruling 107)', () => {
     expect(
       oziNetOnOrderPence({
         feePence: 399,
@@ -151,14 +152,32 @@ describe('net income from Ambassador-brought businesses', () => {
         refundedPence: 0,
       }),
     ).toBe(0);
+    // A £20 partner takeaway at 20%: £3.99 fee, £5 to the Runner, £4 discount, 56p of card costs
+    // and 20p to the Ambassador: £2.23 is left, as the founder was told.
+    expect(
+      oziNetOnOrderPence({
+        feePence: 399,
+        runnerPaymentPence: 500,
+        allowanceExtraPence: 0,
+        itemChargesPence: 0,
+        markupPence: 0,
+        discountPence: 400,
+        processorCostPence: 56,
+        ambassadorSharesPence: 20,
+        refundedPence: 0,
+      }),
+    ).toBe(223);
   });
 });
 
-describe('the first-business bonus', () => {
-  it('is due at the 4th paid order, not the 3rd', () => {
-    expect(firstBusinessBonusDue(3, settings)).toBe(false);
-    expect(firstBusinessBonusDue(4, settings)).toBe(true);
-    expect(firstBusinessBonusDue(5, settings)).toBe(true);
+describe('the restaurant bonuses (ruling 107)', () => {
+  it('are £5 at the 5th paid order and £15 more at the 20th', () => {
+    const due = (orders: number) => restaurantBonusesDue(orders, settings).map((one) => one.pence);
+    expect(due(4)).toEqual([]);
+    expect(due(5)).toEqual([500]);
+    expect(due(19)).toEqual([500]);
+    expect(due(20)).toEqual([500, 1500]);
+    expect(due(200)).toEqual([500, 1500]);
   });
 });
 
@@ -183,16 +202,25 @@ describe('the words', () => {
     expect(lastMonthPrizeWords(null, settings)).toBe("Last month's prize is being decided.");
   });
 
-  it('say how far the first business has got', () => {
+  it('say how far each restaurant has got (ruling 107)', () => {
+    expect(restaurantBonusesWords(settings)).toBe(
+      '£5 once it has 5 paid orders, and £15 more once it has 20',
+    );
+    expect(restaurantBonusProgressWords([], settings)).toBe(
+      'For each restaurant you bring in, you earn £5 once it has 5 paid orders, and £15 more once it has 20.',
+    );
     expect(
-      firstBusinessBonusWords({ hasBusiness: true, paidOrders: 2, credited: false }, settings),
-    ).toBe('Your first business has completed 2 of 4 orders. At 4, you earn a £10 one-off bonus.');
-    expect(
-      firstBusinessBonusWords({ hasBusiness: false, paidOrders: 0, credited: false }, settings),
-    ).toBe('When your first confirmed business completes 4 orders, you earn a £10 one-off bonus.');
-    expect(
-      firstBusinessBonusWords({ hasBusiness: true, paidOrders: 9, credited: true }, settings),
-    ).toBe('You earned your £10 one-off bonus when your first business completed 4 orders.');
+      restaurantBonusProgressWords(
+        [
+          { name: 'Ada’s Kitchen', paidOrders: 3 },
+          { name: 'Bola’s Grill', paidOrders: 5 },
+          { name: 'Cafe Chi', paidOrders: 20 },
+        ],
+        settings,
+      ),
+    ).toBe(
+      'Ada’s Kitchen has 3 of 5 paid orders. At 5, you earn £5. Bola’s Grill has 5 of 20 paid orders. At 20, you earn £15. Cafe Chi has earned you every bonus.',
+    );
   });
 
   it('give the terms the prize, the bar as pounds, the two-business minimum and the dates', () => {
@@ -201,11 +229,12 @@ describe('the words', () => {
     expect(words.prize).toContain('wins £25, with at least 2 such businesses');
     expect(words.prize).toContain('is at least £125');
     expect(words.prize).toContain('A month below that pays no prize.');
-    expect(words.bonus).toContain('completed 4 paid orders');
-    expect(words.bonus).toContain('one-off £10');
+    expect(words.bonus).toContain('For each restaurant, café or takeaway you introduced');
+    expect(words.bonus).toContain('£5 once it has 5 paid orders, and £15 more once it has 20');
+    expect(words.bonus).toContain('refunded do not count');
   });
 
   it('bumps the terms version, so every Ambassador agrees again', () => {
-    expect(AMBASSADOR_TERMS_VERSION).toBe('2026-11-02');
+    expect(AMBASSADOR_TERMS_VERSION).toBe('2027-01-01');
   });
 });

@@ -4355,9 +4355,7 @@
       "id": "runner-ambassador",
       "topic": "share",
       "when": ["can a runner be an ambassador", "introduce a shop", "ambassador earnings"],
-      "replies": [
-        "Yes. On the More tab, choose Become an {assistant} Ambassador. You earn a small share of what we keep, {ambassadorShare} on a restaurant's and {ambassadorGroceryShare} on a shop's, on orders from businesses you introduce, for {ambassadorMonths} months, paid once {ambassadorMinimum} is available."
-      ]
+      "replies": ["Yes. On the More tab, choose Become an {assistant} Ambassador. You earn {ambassadorShare} of what a restaurant you introduce gives us on every order, for {ambassadorMonths} months, and a bonus for each one."]
     }
   ]
 }

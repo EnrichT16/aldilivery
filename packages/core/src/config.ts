@@ -57,7 +57,12 @@ import {
   type CategoryDetail,
   type CategoryKind,
 } from './catalogue.js';
-import type { AmbassadorSettings, ReferralSettings } from './referrals.js';
+import type {
+  AmbassadorLevel,
+  AmbassadorSettings,
+  ReferralSettings,
+  RestaurantBonus,
+} from './referrals.js';
 import {
   AMBASSADOR_PROTECTION_DEFAULTS,
   type AmbassadorProtectionSettings,
@@ -153,6 +158,11 @@ export interface StoreConfig {
      * offered. £150 until Anthony confirms the figure (ruling 58).
      */
     readonly maximumOrderGoodsPence: number;
+    /**
+     * The smallest grocery or shop order, on the prices the Shopper sees with item charges in:
+     * £20 (ruling 107, Anthony, 1 January 2027). 0 for none.
+     */
+    readonly minimumOrderPence: number;
     /**
      * Baskets over one order (ruling 61, Anthony, 10 October 2026): the most shopping, at shop
      * prices, one basket may hold when the Shopper keeps everything and it goes as linked
@@ -975,7 +985,10 @@ const DEFAULT_PLAN_LIMITS: Record<PartnerPlan, PartnerPlanLimits> = {
   },
 };
 
-function partnerPlans(raw: Unknown, freeProductLimit: number): Record<PartnerPlan, PartnerPlanLimits> {
+function partnerPlans(
+  raw: Unknown,
+  freeProductLimit: number,
+): Record<PartnerPlan, PartnerPlanLimits> {
   const plans = {} as Record<PartnerPlan, PartnerPlanLimits>;
   for (const plan of PARTNER_PLANS) {
     const path = `extras.partners.plans.${plan}`;
@@ -1092,7 +1105,8 @@ function parseCatalogue(raw: Unknown): CatalogueSettings {
   }
   const units = wordList(raw['units'] ?? ['g', 'kg', 'ml', 'l', 'each', 'pack'], 'catalogue.units');
   const photos = raw['photos'] === undefined ? {} : object(raw['photos'], 'catalogue.photos');
-  const sizes = photos['sizes'] === undefined ? {} : object(photos['sizes'], 'catalogue.photos.sizes');
+  const sizes =
+    photos['sizes'] === undefined ? {} : object(photos['sizes'], 'catalogue.photos.sizes');
   const thumb = wholeNumber(sizes['thumb'] ?? 320, 'catalogue.photos.sizes.thumb', 64);
   const medium = wholeNumber(sizes['medium'] ?? 800, 'catalogue.photos.sizes.medium', thumb);
   const full = wholeNumber(sizes['full'] ?? 1600, 'catalogue.photos.sizes.full', medium);
@@ -1132,7 +1146,11 @@ function parseCatalogue(raw: Unknown): CatalogueSettings {
       darkBelow,
       brightAbove,
       blurBelow: wholeNumber(photos['blurBelow'] ?? 40, 'catalogue.photos.blurBelow', 0),
-      maxBytes: wholeNumber(photos['maxBytes'] ?? 4 * 1024 * 1024, 'catalogue.photos.maxBytes', 1024),
+      maxBytes: wholeNumber(
+        photos['maxBytes'] ?? 4 * 1024 * 1024,
+        'catalogue.photos.maxBytes',
+        1024,
+      ),
     },
   };
 }
@@ -1263,6 +1281,16 @@ function share(value: unknown, path: string): number {
  * be paid, paid once £10 is available, and a month over £500 checked by the owner first.
  */
 function parseAmbassador(raw: Unknown): AmbassadorSettings {
+  // Replaced by the levels and the restaurant bonuses (ruling 107, 1 January 2027).
+  for (const [old, now] of [
+    ['months', 'levels'],
+    ['firstBusinessBonusPence', 'restaurantBonuses'],
+    ['firstBusinessBonusAfterOrders', 'restaurantBonuses'],
+  ] as const) {
+    if (raw[old] !== undefined) {
+      throw new StoreConfigError(`ambassador.${old} is replaced by ambassador.${now}.`);
+    }
+  }
   // Replaced by the shares below (Anthony's final ruling, 30 October 2026).
   if (raw['profitShare'] !== undefined) {
     throw new StoreConfigError(
@@ -1287,7 +1315,22 @@ function parseAmbassador(raw: Unknown): AmbassadorSettings {
       raw['groceryDiscountShare'] ?? 0.01,
       'ambassador.groceryDiscountShare',
     ),
-    months: wholeNumber(raw['months'] ?? 12, 'ambassador.months', 1),
+    levels: parseAmbassadorLevels(raw['levels']),
+    earlierTermsMonths: wholeNumber(
+      raw['earlierTermsMonths'] ?? 12,
+      'ambassador.earlierTermsMonths',
+      1,
+    ),
+    restaurantBonuses: parseRestaurantBonuses(raw['restaurantBonuses']),
+    ownerApprovesEveryPayment: bool(
+      raw['ownerApprovesEveryPayment'] ?? true,
+      'ambassador.ownerApprovesEveryPayment',
+    ),
+    automaticPaymentEveryDays: wholeNumber(
+      raw['automaticPaymentEveryDays'] ?? 7,
+      'ambassador.automaticPaymentEveryDays',
+      0,
+    ),
     planShare: share(raw['planShare'] ?? 0.05, 'ambassador.planShare'),
     branchShareFactor: share(raw['branchShareFactor'] ?? 0.25, 'ambassador.branchShareFactor'),
     holdDays: wholeNumber(raw['holdDays'] ?? 30, 'ambassador.holdDays', 0),
@@ -1337,17 +1380,82 @@ function parseAmbassador(raw: Unknown): AmbassadorSettings {
   };
 }
 
+/**
+ * What an Ambassador earns on restaurants, by how many businesses they have brought in (ruling
+ * 107): 5% for six months, then 7% for twelve once ten businesses have joined. The first level
+ * starts at 0, and every level after it needs more businesses and is never worse.
+ */
+function parseAmbassadorLevels(value: unknown): AmbassadorLevel[] {
+  const path = 'ambassador.levels';
+  const levels = array(
+    value ?? [
+      { fromBusinesses: 0, ratePercent: 5, months: 6 },
+      { fromBusinesses: 10, ratePercent: 7, months: 12 },
+    ],
+    path,
+  ).map((one, index): AmbassadorLevel => {
+    const raw = object(one, `${path}[${index}]`);
+    return {
+      fromBusinesses: wholeNumber(raw['fromBusinesses'], `${path}[${index}].fromBusinesses`, 0),
+      ratePercent: wholeNumber(raw['ratePercent'], `${path}[${index}].ratePercent`, 1),
+      months: wholeNumber(raw['months'], `${path}[${index}].months`, 1),
+    };
+  });
+  if (levels[0]?.fromBusinesses !== 0) {
+    throw new StoreConfigError(`${path}: the first level must be from 0 businesses.`);
+  }
+  levels.forEach((level, index) => {
+    const before = levels[index - 1];
+    if (!before) return;
+    if (
+      level.fromBusinesses <= before.fromBusinesses ||
+      level.ratePercent < before.ratePercent ||
+      level.months < before.months
+    ) {
+      throw new StoreConfigError(
+        `${path}[${index}] must need more businesses than the level before it, and never pay less or for less long.`,
+      );
+    }
+  });
+  return levels;
+}
+
+/** The bonuses for each restaurant (ruling 107): £5 after 5 paid orders, £15 more after 20. */
+function parseRestaurantBonuses(value: unknown): RestaurantBonus[] {
+  const path = 'ambassador.restaurantBonuses';
+  const bonuses = array(
+    value ?? [
+      { afterOrders: 5, pence: 500 },
+      { afterOrders: 20, pence: 1500 },
+    ],
+    path,
+  ).map((one, index): RestaurantBonus => {
+    const raw = object(one, `${path}[${index}]`);
+    return {
+      afterOrders: wholeNumber(raw['afterOrders'], `${path}[${index}].afterOrders`, 1),
+      pence: wholeNumber(raw['pence'], `${path}[${index}].pence`, 1),
+    };
+  });
+  bonuses.forEach((bonus, index) => {
+    const before = bonuses[index - 1];
+    if (before && bonus.afterOrders <= before.afterOrders) {
+      throw new StoreConfigError(`${path}[${index}].afterOrders must be above the one before it.`);
+    }
+  });
+  return bonuses;
+}
+
 /** At most this many percent for an individual rate, and never below the standard rate. */
 function parseMaxIndividualRate(raw: Unknown): number {
   const most = wholeNumber(
-    raw['maxIndividualRatePercent'] ?? 5,
+    raw['maxIndividualRatePercent'] ?? 7,
     'ambassador.maxIndividualRatePercent',
     1,
   );
-  const standard = share(raw['restaurantMarkupShare'] ?? 0.02, 'ambassador.restaurantMarkupShare');
-  if (most < standard * 100) {
+  const top = Math.max(...parseAmbassadorLevels(raw['levels']).map((level) => level.ratePercent));
+  if (most < top) {
     throw new StoreConfigError(
-      'ambassador.maxIndividualRatePercent must be at least the standard rate, ambassador.restaurantMarkupShare as a percentage.',
+      'ambassador.maxIndividualRatePercent must be at least the highest rate in ambassador.levels.',
     );
   }
   return most;
@@ -1371,8 +1479,6 @@ function parseAmbassadorPrizes(
   | 'monthlyPrizeBarPence'
   | 'monthlyPrizeFromMonth'
   | 'monthlyPrizeUntilMonth'
-  | 'firstBusinessBonusPence'
-  | 'firstBusinessBonusAfterOrders'
 > {
   const monthlyPrizePence = wholeNumber(
     raw['monthlyPrizePence'] ?? 2500,
@@ -1412,16 +1518,6 @@ function parseAmbassadorPrizes(
     monthlyPrizeBarPence,
     monthlyPrizeFromMonth,
     monthlyPrizeUntilMonth,
-    firstBusinessBonusPence: wholeNumber(
-      raw['firstBusinessBonusPence'] ?? 1000,
-      'ambassador.firstBusinessBonusPence',
-      0,
-    ),
-    firstBusinessBonusAfterOrders: wholeNumber(
-      raw['firstBusinessBonusAfterOrders'] ?? 4,
-      'ambassador.firstBusinessBonusAfterOrders',
-      1,
-    ),
   };
 }
 
@@ -1484,36 +1580,34 @@ function parseAmbassadorProtection(raw: Unknown): AmbassadorProtectionSettings {
 }
 
 /**
- * Restaurant pricing (Anthony, 30 October 2026): £10 the smallest order, 20% the discount that
- * makes a Preferred Partner. Changed 30 October 2026 (Anthony, big restaurant orders): Ozi's share
- * of the restaurant fee (`ozisSharePence`, £7) is the one figure configured, and the fee is the
- * Runner's pay plus it: £12 with the standard five pounds, £14 with the large-order £7. So the fee
- * always covers the Runner's pay (Rule Two), and is refused if set on its own.
+ * Restaurant pricing (Anthony, 30 October 2026, changed 1 January 2027, ruling 107): a flat fee
+ * in place of delivery, less from a partner restaurant and less again on a monthly plan; £12 the
+ * smallest order; 20% the discount that makes a Preferred Partner. Rule Two: the fee with no deal
+ * must cover the Runner's pay on its own, and a partner's lowest fee must cover it together with
+ * the partner discount on the smallest order.
  */
-function parseRestaurants(
-  raw: Unknown,
-  runnerPay: {
-    readonly standardPence: number;
-    readonly largeOrderPence: number;
-    readonly largeOrderFromPence: number;
-  },
-): RestaurantSettings {
-  const ozisSharePence = wholeNumber(raw['ozisSharePence'] ?? 700, 'restaurants.ozisSharePence', 0);
-  const feePence = runnerPay.standardPence + ozisSharePence;
-  const largeOrderFeePence = runnerPay.largeOrderPence + ozisSharePence;
-  // A parsed configuration read back in carries the worked-out fees; anything else is refused,
-  // so the fee can never drift from the Runner's pay plus Ozi's share.
-  for (const [key, worked] of [
-    ['feePence', feePence],
-    ['largeOrderFeePence', largeOrderFeePence],
-    ['largeOrderFromPence', runnerPay.largeOrderFromPence],
-  ] as const) {
-    if (raw[key] !== undefined && raw[key] !== worked) {
-      throw new StoreConfigError(
-        `restaurants.${key} is not set on its own: the restaurant fee is the Runner's pay plus restaurants.ozisSharePence.`,
-      );
-    }
+function parseRestaurants(raw: Unknown, runnerPence: number): RestaurantSettings {
+  if (raw['ozisSharePence'] !== undefined) {
+    throw new StoreConfigError(
+      'restaurants.ozisSharePence is replaced by restaurants.feePence, partnerFeePence and partnerMemberFeePence.',
+    );
   }
+  const feePence = wholeNumber(raw['feePence'] ?? 699, 'restaurants.feePence', 1);
+  const partnerFeePence = wholeNumber(
+    raw['partnerFeePence'] ?? 399,
+    'restaurants.partnerFeePence',
+    0,
+  );
+  const partnerMemberFeePence = wholeNumber(
+    raw['partnerMemberFeePence'] ?? 299,
+    'restaurants.partnerMemberFeePence',
+    0,
+  );
+  const minimumOrderPence = wholeNumber(
+    raw['minimumOrderPence'] ?? 1200,
+    'restaurants.minimumOrderPence',
+    0,
+  );
   const preferredDiscountPercent = wholeNumber(
     raw['preferredDiscountPercent'] ?? 20,
     'restaurants.preferredDiscountPercent',
@@ -1538,16 +1632,22 @@ function parseRestaurants(
       'restaurants.preferredDiscountPercent must be at most restaurants.maximumDiscountPercent, which is at most 90.',
     );
   }
+  if (partnerMemberFeePence > partnerFeePence || partnerFeePence > feePence) {
+    throw new StoreConfigError(
+      'restaurants: partnerMemberFeePence must be at most partnerFeePence, which must be at most feePence.',
+    );
+  }
+  const partnerGivesPence = Math.floor((minimumOrderPence * preferredDiscountPercent) / 100);
+  if (feePence <= runnerPence || partnerMemberFeePence + partnerGivesPence <= runnerPence) {
+    throw new StoreConfigError(
+      `restaurants: every restaurant fee, with the partner discount on the smallest order, must cover the Runner's ${runnerPence}p. Rule Two: the Runner's five pounds is untouched.`,
+    );
+  }
   return {
-    ozisSharePence,
     feePence,
-    largeOrderFeePence,
-    largeOrderFromPence: runnerPay.largeOrderFromPence,
-    minimumOrderPence: wholeNumber(
-      raw['minimumOrderPence'] ?? 1000,
-      'restaurants.minimumOrderPence',
-      0,
-    ),
+    partnerFeePence,
+    partnerMemberFeePence,
+    minimumOrderPence,
     preferredDiscountPercent,
     maximumDiscountPercent,
     maximumMarkupPercent,
@@ -1628,9 +1728,21 @@ function parseAreas(raw: Unknown): AreaSettings {
     }
     groups[group] = letters;
   }
+  const townsRaw = raw['towns'] === undefined ? {} : object(raw['towns'], 'areas.towns');
+  const towns: Record<string, string> = {};
+  for (const [district, town] of Object.entries(townsRaw)) {
+    if (!/^[A-Z]{1,2}\d[A-Z\d]?$/.test(district)) {
+      throw new StoreConfigError(
+        `areas.towns has "${district}", which is not a postcode district such as ME7.`,
+      );
+    }
+    towns[district] = str(town, `areas.towns.${district}`).trim();
+  }
   return {
     names,
     groups,
+    towns,
+    townWords: str(raw['townWords'] ?? 'You are in {town}.', 'areas.townWords'),
     openWords: str(
       raw['openWords'] ?? 'Yes, we deliver in {area}. You can order now.',
       'areas.openWords',
@@ -1927,6 +2039,12 @@ export function parseStoreConfig(input: unknown): StoreConfig {
       `fees.maximumOrderGoodsPence (${maximumOrderGoodsPence}p) must be at least fees.maximumProductPence (${maximumProductPence}p), or the dearest product could never be ordered.`,
     );
   }
+  // The smallest grocery or shop order (£20, ruling 107); none when it is not set.
+  const minimumOrderPence = wholeNumber(
+    fees['minimumOrderPence'] ?? 0,
+    'fees.minimumOrderPence',
+    0,
+  );
   const maximumBasketGoodsPence = wholeNumber(
     fees['maximumBasketGoodsPence'] ?? 45000,
     'fees.maximumBasketGoodsPence',
@@ -2103,6 +2221,7 @@ export function parseStoreConfig(input: unknown): StoreConfig {
       itemCharge,
       maximumProductPence,
       maximumOrderGoodsPence,
+      minimumOrderPence,
       maximumBasketGoodsPence,
       extraRunnerDeliveryPence,
       largeOrderRunnerPaymentPence,
@@ -2311,11 +2430,7 @@ export function parseStoreConfig(input: unknown): StoreConfig {
     ),
     restaurants: parseRestaurants(
       root['restaurants'] === undefined ? {} : object(root['restaurants'], 'restaurants'),
-      {
-        standardPence: RUNNER_PAYMENT_PENCE,
-        largeOrderPence: largeOrderRunnerPaymentPence,
-        largeOrderFromPence,
-      },
+      RUNNER_PAYMENT_PENCE,
     ),
     versionOneRestrictions: {
       ageRestrictedGoodsAllowed,

@@ -147,17 +147,17 @@ describe('the money', () => {
           addressConfirmed: true,
           channel: 'button',
           statement: 'Send it.',
-          agreedTotalPence: 250 + 100 + 1099,
+          agreedTotalPence: 250 + 100 + 699,
         },
       },
       shopper.authHeader,
     );
     await post('/extras/recipe-pass', { priceAccepted: true }, shopper.authHeader);
     const money = (await get('/staff/money', headers)).json();
-    expect(money.today.inPence).toBe(1449 + 199);
+    expect(money.today.inPence).toBe(1049 + 199);
     expect(money.today.byKind).toEqual(
       expect.arrayContaining([
-        { name: 'order', pence: 1449 },
+        { name: 'order', pence: 1049 },
         { name: 'recipe-pass', pence: 199 },
       ]),
     );

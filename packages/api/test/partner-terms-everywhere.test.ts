@@ -266,19 +266,18 @@ describe('every path keeps the shop price and counter price on its lines', () =>
 });
 
 describe('the thresholds are counted on what the Runner pays at the till', () => {
-  it('a restaurant: £14 and £7 only when the counter amount is £120 or more', async () => {
+  it('a restaurant: the Runner’s £7 only when the counter amount is £120 or more', async () => {
     // £25 dishes at 50% mark-up: £37.50 shown. Four: £150 shown, £100 at the counter.
     const marked = await partner('food', 2500, { discount: 0, markup: 50 });
     const below = await priceOf([{ catalogueItemId: marked.item, quantity: 4 }]);
-    expect(below.json()).toMatchObject({ goodsEstimatePence: 15_000, feePence: 1200 });
+    expect(below.json()).toMatchObject({ goodsEstimatePence: 15_000, feePence: 699 });
     const { order: small } = await place([{ catalogueItemId: marked.item, quantity: 4 }]);
-    expect(small).toMatchObject({ feePence: 1200, runnerPaymentPence: 500 });
+    expect(small).toMatchObject({ feePence: 699, runnerPaymentPence: 500 });
 
     // £30 dishes at 25% mark-up: £37.50 shown. Four: £150 shown, £120 at the counter.
     const big = await partner('food', 3000, { discount: 0, markup: 25 });
     const { order: large } = await place([{ catalogueItemId: big.item, quantity: 4 }]);
-    expect(large).toMatchObject({ feePence: 1400, runnerPaymentPence: 700 });
-    expect(large.feePence - large.runnerPaymentPence).toBe(700);
+    expect(large).toMatchObject({ feePence: 699, runnerPaymentPence: 700 });
   });
 
   it('a restaurant: the most one order carries is the counter amount', async () => {

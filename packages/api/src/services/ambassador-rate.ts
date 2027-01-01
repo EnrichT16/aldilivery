@@ -29,7 +29,7 @@ import {
   individualRateMultiplier,
   individualRatePercent,
   individualRateProblem,
-  individualRateWords,
+  ratePercentWords,
   linkAloud,
   standardRatePercent,
   ukStartOfDay,
@@ -73,18 +73,23 @@ export interface RateView {
 export function rateView(
   ctx: Pick<AppContext, 'config'>,
   agreement: AmbassadorAgreement,
+  /** What their level gives them (ruling 107), when it is known; the standard rate if not. */
+  levelPercent?: number,
 ): RateView {
   const settings = ctx.config.ambassador;
   const multiplier =
     Number.isFinite(agreement.shareMultiplier) && agreement.shareMultiplier > 0
       ? agreement.shareMultiplier
       : 1;
+  const standard = standardRatePercent(settings);
+  const own = individualRatePercent(multiplier, settings);
+  const percent = Math.max(standard, levelPercent ?? standard, own);
   return {
-    percent: individualRatePercent(multiplier, settings),
-    standardPercent: standardRatePercent(settings),
-    individual: multiplier !== 1,
+    percent,
+    standardPercent: standard,
+    individual: own > standard,
     multiplier,
-    words: individualRateWords(multiplier, settings),
+    words: ratePercentWords(percent, settings),
     setAt: agreement.rateSetAt,
     setBy: agreement.rateSetBy,
   };
@@ -273,7 +278,7 @@ export async function setAmbassadorRate(
   });
   return {
     message:
-      multiplier === 1
+      percent === after.standardPercent
         ? `${name} is back on the standard rate of ${after.standardPercent}%, for new shares from now.`
         : `${name} now earns ${after.percent}% where others earn ${after.standardPercent}%, on every share from now. Nothing already earned changes.`,
     rate: after,

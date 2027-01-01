@@ -279,7 +279,9 @@ function Overview({
               {ambassador.rateWords ?? `Your rate: ${ambassador.rate.percent}%`}
               {ambassador.rate.individual
                 ? ` (an individual rate; the standard rate is ${ambassador.rate.standardPercent}%, and yours applies to every share from the day it was set)`
-                : ' (the standard rate)'}
+                : ambassador.rate.percent > ambassador.rate.standardPercent
+                  ? ` on restaurants, for the businesses you have brought in (everybody starts at ${ambassador.rate.standardPercent}%)`
+                  : ' on restaurants (the standard rate)'}
             </li>
           )}
         </ul>
@@ -336,11 +338,12 @@ function Overview({
           </h2>
           {/*
            * Ruling 91: their own standing, met or not met, last month's winner by first name,
-           * and their first-business bonus. Never anybody else's count, never a company figure.
+           * and their restaurant bonuses. Never anybody else's count, never a company figure.
            */}
           <p className="m-0">{ambassador.prize.standingWords}</p>
           {ambassador.prize.barWords !== '' && <p className="m-0">{ambassador.prize.barWords}</p>}
           <p className="m-0">{ambassador.prize.lastMonthWords}</p>
+          {ambassador.prize.levelWords && <p className="m-0">{ambassador.prize.levelWords}</p>}
           <p className="m-0">{ambassador.prize.firstBusinessWords}</p>
         </section>
       )}

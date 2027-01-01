@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
 
+import { storeConfig } from '../src/config';
 import { clearRunnerToken, clearToken } from '../src/lib/session';
 import { forgetCardEntry } from '../src/lib/stripe';
 import { setVoiceEngine } from '../src/voice';
@@ -24,6 +25,9 @@ configure({ asyncUtilTimeout: 8_000 });
  */
 beforeEach(() => {
   document.documentElement.lang = 'en-GB';
+  // The smallest grocery order (ruling 107) has its own tests, in minimum-order.test.tsx, which
+  // set it back. Every other test may order one pint of milk, as they always have.
+  (storeConfig.fees as { minimumOrderPence: number }).minimumOrderPence = 0;
   // Ozi introduces itself on a first launch. Every test but the ones about that introduction
   // starts as a device that has already heard it, so screens are tested on their own.
   window.localStorage.setItem('ozidelivery.voice.settings', JSON.stringify({ introHeard: true }));
@@ -153,13 +157,13 @@ export function fakeReferrals(
     ambassador: {
       joined: false,
       agreedAt: null,
-      termsVersion: '2026-11-02',
+      termsVersion: '2027-01-01',
       link: null,
       termsPath: '/ambassador/terms',
-      profitShareWords: '2%',
+      profitShareWords: '5%',
       branchShareWords: '0.5%',
       planShareWords: '5%',
-      months: 12,
+      months: 6,
       holdDays: 30,
       payoutMinimumWords: '£10',
       businesses: [],

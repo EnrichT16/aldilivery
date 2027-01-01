@@ -206,7 +206,7 @@ describe("an Ambassador's links for the owner and staff", () => {
         approved: true,
         linkWorks: true,
         checkCode: expect.stringMatching(/^[A-Z0-9]{6}$/),
-        rate: expect.objectContaining({ percent: 2, standardPercent: 2, individual: false }),
+        rate: expect.objectContaining({ percent: 5, standardPercent: 5, individual: false }),
       }),
     );
     expect(body.link).toMatch(new RegExp(`^${ORIGIN}/business/join\\?ambassador=runner-`));
@@ -358,23 +358,23 @@ describe('an individual rate', () => {
     await build();
     const her = await elise();
     const url = `/staff/ambassadors/${her.agreementId}/rate`;
-    expect((await post(url, { percent: 3 }, STAFF)).statusCode).toBe(403);
+    expect((await post(url, { percent: 6 }, STAFF)).statusCode).toBe(403);
     expect(
-      (await post(url, { percent: 3 }, await staffToken('operations_manager', 'ngozi'))).statusCode,
+      (await post(url, { percent: 6 }, await staffToken('operations_manager', 'ngozi'))).statusCode,
     ).toBe(403);
-    expect((await post(url, { percent: 3 })).statusCode).toBe(403);
+    expect((await post(url, { percent: 6 })).statusCode).toBe(403);
     const owner = await ownerSignedIn();
-    const set = await post(url, { percent: 3 }, owner.headers);
+    const set = await post(url, { percent: 6 }, owner.headers);
     expect(set.statusCode, set.body).toBe(200);
     expect(set.json()).toEqual({
       message:
-        'Elise Marchant now earns 3% where others earn 2%, on every share from now. Nothing already earned changes.',
+        'Elise Marchant now earns 6% where others earn 5%, on every share from now. Nothing already earned changes.',
       rate: expect.objectContaining({
-        percent: 3,
-        standardPercent: 2,
+        percent: 6,
+        standardPercent: 5,
         individual: true,
-        multiplier: 1.5,
-        words: '3%, where the standard rate is 2%',
+        multiplier: 3,
+        words: '6%, where the standard rate is 5%',
         setBy: 'Anthony',
       }),
     });
@@ -387,13 +387,13 @@ describe('an individual rate', () => {
       actorRole: 'owner',
     });
     expect(entries[0]!.detail).toBe(
-      "Elise Marchant's individual Ambassador rate: 2% before, 3% after, set by Anthony. New shares only, from now.",
+      "Elise Marchant's individual Ambassador rate: 5% before, 6% after, set by Anthony. New shares only, from now.",
     );
     expect(await harness.repository.audit.list({ search: '/rate' })).toEqual([]);
     // And back to the standard rate.
-    const back = await post(url, { percent: 2 }, owner.headers);
+    const back = await post(url, { percent: 5 }, owner.headers);
     expect(back.json().message).toBe(
-      'Elise Marchant is back on the standard rate of 2%, for new shares from now.',
+      'Elise Marchant is back on the standard rate of 5%, for new shares from now.',
     );
   });
 
@@ -402,23 +402,23 @@ describe('an individual rate', () => {
     const owner = await ownerSignedIn();
     const her = await elise();
     const url = `/staff/ambassadors/${her.agreementId}/rate`;
-    expect(harness.app.ctx.config.ambassador.maxIndividualRatePercent).toBe(5);
-    const tooHigh = await post(url, { percent: 5.5 }, owner.headers);
+    expect(harness.app.ctx.config.ambassador.maxIndividualRatePercent).toBe(7);
+    const tooHigh = await post(url, { percent: 7.5 }, owner.headers);
     expect(tooHigh.statusCode).toBe(400);
-    expect(tooHigh.json().error.message).toBe('An individual rate can be at most 5%.');
-    const tooLow = await post(url, { percent: 1 }, owner.headers);
+    expect(tooHigh.json().error.message).toBe('An individual rate can be at most 7%.');
+    const tooLow = await post(url, { percent: 4 }, owner.headers);
     expect(tooLow.statusCode).toBe(400);
     expect(tooLow.json().error.message).toBe(
-      'An individual rate is never below the standard rate of 2%.',
+      'An individual rate is never below the standard rate of 5%.',
     );
     expect((await post(url, { percent: 0 }, owner.headers)).statusCode).toBe(400);
     expect((await post(url, { percent: 'three' }, owner.headers)).statusCode).toBe(400);
-    expect((await post(url, { percent: 5 }, owner.headers)).statusCode).toBe(200);
+    expect((await post(url, { percent: 7 }, owner.headers)).statusCode).toBe(200);
     const pending = await harness.repository.ambassadors.updateAgreement(her.agreementId, {
       status: 'documents_checked',
     });
-    expect(pending.shareMultiplier).toBe(2.5);
-    expect((await post(url, { percent: 3 }, owner.headers)).statusCode).toBe(409);
+    expect(pending.shareMultiplier).toBe(3.5);
+    expect((await post(url, { percent: 6 }, owner.headers)).statusCode).toBe(409);
   });
 
   it('applies to new shares from the moment it is set, on the founder’s worked example, and never to a share already made', async () => {
@@ -429,25 +429,25 @@ describe('an individual rate', () => {
       .link as string;
     const via = new URL(link).searchParams.get('ambassador')!.replace('-', ':');
     const cafe = await cafeThrough(via);
-    // Before the rate: 2% of £5 and 2% of £2, 14p.
+    // Before the rate: 5% of £5 and 5% of £2, 35p (ruling 107).
     const earlier = await dishOrder(cafe);
     const [before] = await creditAmbassadorShares(harness.app.ctx, earlier);
     expect(before).toEqual(
-      expect.objectContaining({ profitPence: 700, amountPence: 14, shareMultiplier: 1 }),
+      expect.objectContaining({ profitPence: 700, amountPence: 35, shareMultiplier: 2.5 }),
     );
 
     const set = await post(
       `/staff/ambassadors/${her.agreementId}/rate`,
-      { percent: 3 },
+      { percent: 6 },
       owner.headers,
     );
     expect(set.statusCode, set.body).toBe(200);
 
-    // After: 3% of £5 and 3% of £2, 21p, with the rate kept on the share.
+    // After: 6% of £5 and 6% of £2, 42p, with the rate kept on the share.
     const later = await dishOrder(cafe);
     const [after] = await creditAmbassadorShares(harness.app.ctx, later);
     expect(after).toEqual(
-      expect.objectContaining({ profitPence: 700, amountPence: 21, shareMultiplier: 1.5 }),
+      expect.objectContaining({ profitPence: 700, amountPence: 42, shareMultiplier: 3 }),
     );
 
     // The earlier share is untouched, even when its order is brought up to date again.
@@ -456,33 +456,33 @@ describe('an individual rate', () => {
     const shares = (await harness.repository.ambassadors.listFor('runner', her.runnerId)).filter(
       (entry) => entry.kind === 'share',
     );
-    expect(shares.map((entry) => entry.amountPence)).toEqual([14, 21]);
+    expect(shares.map((entry) => entry.amountPence)).toEqual([35, 42]);
 
-    // Back on the standard rate: the 21p share keeps its own rate too.
-    await post(`/staff/ambassadors/${her.agreementId}/rate`, { percent: 2 }, owner.headers);
+    // Back on the standard rate: the 42p share keeps its own rate too.
+    await post(`/staff/ambassadors/${her.agreementId}/rate`, { percent: 5 }, owner.headers);
     await reconcileOrder(harness.app.ctx, later.id);
     expect(
       (await harness.repository.ambassadors.listFor('runner', her.runnerId))
         .filter((entry) => entry.kind === 'share')
         .map((entry) => entry.amountPence),
-    ).toEqual([14, 21]);
+    ).toEqual([35, 42]);
     expect(await harness.repository.ambassadors.listForOrder(later.id)).toHaveLength(1);
   });
 
-  it('shows on her dashboard as "Your rate: 3%"; the standard rate before', async () => {
+  it('shows on her dashboard as "Your rate: 6%"; the standard rate before', async () => {
     await build();
     const owner = await ownerSignedIn();
     const her = await elise();
     let mine = (await get('/referrals/me', her.authHeader)).json().ambassador;
-    expect(mine.rateWords).toBe('Your rate: 2%');
+    expect(mine.rateWords).toBe('Your rate: 5%');
     expect(mine.rate).toEqual(
-      expect.objectContaining({ percent: 2, individual: false, words: 'the standard rate of 2%' }),
+      expect.objectContaining({ percent: 5, individual: false, words: 'the standard rate of 5%' }),
     );
-    await post(`/staff/ambassadors/${her.agreementId}/rate`, { percent: 3 }, owner.headers);
+    await post(`/staff/ambassadors/${her.agreementId}/rate`, { percent: 6 }, owner.headers);
     mine = (await get('/referrals/me', her.authHeader)).json().ambassador;
-    expect(mine.rateWords).toBe('Your rate: 3%');
+    expect(mine.rateWords).toBe('Your rate: 6%');
     expect(mine.rate).toEqual(
-      expect.objectContaining({ percent: 3, standardPercent: 2, individual: true }),
+      expect.objectContaining({ percent: 6, standardPercent: 5, individual: true }),
     );
     // The terms are not changed by a rate in her favour: nothing to agree again.
     expect(mine.termsChanged).toBe(false);
@@ -563,7 +563,7 @@ describe('the owner by voice', () => {
         firstName: 'Elise',
         status: 'Approved',
         checkCode: expect.stringMatching(/^[A-Z0-9]{6}$/),
-        rate: 'the standard rate of 2%',
+        rate: 'the standard rate of 5%',
         offer: "Shall I text Elise's link to a number you give me?",
       }),
     );
@@ -638,10 +638,10 @@ describe('the owner by voice', () => {
     await build({ brain });
     const owner = await ownerSignedIn();
     const her = await elise();
-    const asked = await ask("set Elise's rate to 3", owner.headers);
+    const asked = await ask("set Elise's rate to 6", owner.headers);
     expect(asked.json()).toEqual({
       reply:
-        "To be sure, Mr. Anthony: I will set Elise Marchant's individual Ambassador rate to 3%, where the standard rate is 2%, for new earnings from now. Nothing already earned changes. Shall I go ahead? Say yes, or no.",
+        "To be sure, Mr. Anthony: I will set Elise Marchant's individual Ambassador rate to 6%, where the standard rate is 5%, for new earnings from now. Nothing already earned changes. Shall I go ahead? Say yes, or no.",
       awaitingYes: true,
     });
     expect(
@@ -649,19 +649,19 @@ describe('the owner by voice', () => {
     ).toBe(1);
     const yes = await ask('yes please', owner.headers);
     expect(yes.json().reply).toBe(
-      'Elise Marchant now earns 3% where others earn 2%, on every share from now. Nothing already earned changes.',
+      'Elise Marchant now earns 6% where others earn 5%, on every share from now. Nothing already earned changes.',
     );
     expect(
       (await harness.repository.ambassadors.findAgreementById(her.agreementId))?.shareMultiplier,
-    ).toBe(1.5);
+    ).toBe(3);
     const [entry] = await harness.repository.audit.list({ search: 'ambassadors.rate-set' });
     expect(entry).toMatchObject({ actorId: owner.id, actorRole: 'owner' });
-    expect(entry!.detail).toMatch(/2% before, 3% after, set by Anthony by voice/);
+    expect(entry!.detail).toMatch(/5% before, 6% after, set by Anthony by voice/);
 
-    expect((await ask("set Elise's rate to 6", owner.headers)).json()).toEqual({
-      reply: 'An individual rate can be at most 5%.',
+    expect((await ask("set Elise's rate to 8", owner.headers)).json()).toEqual({
+      reply: 'An individual rate can be at most 7%.',
     });
-    expect((await ask("set Nobody's rate to 3", owner.headers)).json()).toEqual({
+    expect((await ask("set Nobody's rate to 6", owner.headers)).json()).toEqual({
       reply: 'I cannot find an Ambassador called Nobody.',
     });
   });
@@ -676,7 +676,7 @@ describe('the owner by voice', () => {
       method: 'POST',
       url: '/ozi/reply',
       headers: ngozi,
-      payload: { text: "set Elise's rate to 3", mode: 'within', turn: 0, conversation: 'visit:n' },
+      payload: { text: "set Elise's rate to 6", mode: 'within', turn: 0, conversation: 'visit:n' },
     });
     await harness.app.inject({
       method: 'POST',

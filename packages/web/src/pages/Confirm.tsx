@@ -295,7 +295,7 @@ export function Confirm(): JSX.Element {
   const baseStatement = overOneRunner
     ? `Send my order and pay. About ${money(pricing.totalPence)} altogether, as ${parts.length} orders each with its own Runner: the shopping about ${money(pricing.goodsPence + pricing.itemChargesPence)} with item charges of ${money(pricing.itemChargesPence)} included, and delivery ${money(pricing.feePence)}, of which ${money(extraDeliveryPence)} for further Runners is ${bankOn && payBy === 'bank' && !(Boolean(shopper?.familyOwnerId) && shopper?.activePlan === 'family') ? 'given back as credit if they are not needed' : 'taken only when each collects'}${allowanceExtra}.`
     : restaurant
-      ? `Send my order and pay. About ${money(pricing.totalPence)} altogether: the dishes from ${restaurant.name} about ${money(pricing.goodsPence + pricing.itemChargesPence)} with item charges of ${money(pricing.itemChargesPence)} included, and the restaurant fee ${money(pricing.feePence)}, in place of delivery.`
+      ? `Send my order and pay. About ${money(pricing.totalPence)} altogether: the dishes from ${restaurant.name} about ${money(pricing.goodsPence + pricing.itemChargesPence)} and the restaurant fee ${money(pricing.feePence)}, in place of delivery.`
       : `Send my order and pay. About ${money(pricing.totalPence)} altogether: the shopping about ${money(pricing.goodsPence + pricing.itemChargesPence)} with item charges of ${money(pricing.itemChargesPence)} included, and delivery ${money(pricing.feePence)}${allowanceExtra}.`;
   const statement = `${baseStatement}${bookingWords}`;
 
@@ -622,11 +622,15 @@ export function Confirm(): JSX.Element {
         <h2 id="cost-heading" className="text-lead font-bold">
           What it will cost
         </h2>
-        <p className="m-0">
-          Your shopping, about {money(pricing.goodsPence + pricing.itemChargesPence)}, with the item
-          charges included: {money(pricing.goodsPence)} at the shop&rsquo;s prices and{' '}
-          {money(pricing.itemChargesPence)} of item charges.
-        </p>
+        {restaurant ? (
+          <p className="m-0">Your dishes, about {money(pricing.goodsPence)}.</p>
+        ) : (
+          <p className="m-0">
+            Your shopping, about {money(pricing.goodsPence + pricing.itemChargesPence)}, with the
+            item charges included: {money(pricing.goodsPence)} at the shop&rsquo;s prices and{' '}
+            {money(pricing.itemChargesPence)} of item charges.
+          </p>
+        )}
         {restaurant ? (
           <p className="m-0">
             Restaurant fee, {money(pricing.feePence)}, in place of delivery: a restaurant order from{' '}
@@ -647,13 +651,13 @@ export function Confirm(): JSX.Element {
         )}
         <p className="m-0">
           {restaurant
-            ? `The restaurant fee is the same on every plan. You pay ${restaurant.name}'s own prices for the dishes, so this may change a little if something is not available.`
+            ? `You pay ${restaurant.name}'s own prices for the dishes, so this may change a little if something is not available.`
             : `${deliveryWords(pricing.plan)} You pay what the till says for the shopping, so this may change a little.`}
           {!overOneRunner && (
             <>
               {' '}
-              Your Runner gets {money(runnerPaymentFor(pricing.goodsPence, storeConfig.fees))} of
-              the {restaurant ? 'restaurant fee' : 'delivery'}.
+              Your Runner gets {money(runnerPaymentFor(pricing.goodsPence, storeConfig.fees))} for
+              bringing it.
             </>
           )}
         </p>

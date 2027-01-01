@@ -145,17 +145,17 @@ describe('a Set that sends itself', () => {
     expect(orders).toHaveLength(1);
     const order = orders[0]!;
     expect(order.status).toBe('paid');
-    expect(order.totalEstimatePence).toBe(250 + 100 + 1099);
+    expect(order.totalEstimatePence).toBe(250 + 100 + 699);
     expect(order.confirmationChannel).toBe('set');
     expect(order.confirmationStatement).toContain(AGREED);
     expect(order.spokenConfirmationAt).not.toBeNull();
     expect(order.setFireAt?.toISOString()).toBe(FIRE_AT.toISOString());
     expect(charges()).toEqual([
       expect.objectContaining({
-        input: expect.objectContaining({ amountPence: 1449, reference: `order:${order.id}` }),
+        input: expect.objectContaining({ amountPence: 1049, reference: `order:${order.id}` }),
       }),
     ]);
-    expect(texts.at(-1)?.body).toContain('£14.49 has been taken from your card ending 4242');
+    expect(texts.at(-1)?.body).toContain('£10.49 has been taken from your card ending 4242');
 
     // The Set moves on to next week, needing its own notice.
     const set = (await harness.repository.sets.listForShopper(shopper.shopperId))[0]!;
@@ -171,20 +171,20 @@ describe('a Set that sends itself', () => {
     });
     await createSet(true);
     harness.setNow(new Date('2026-09-10T09:00:00.000Z'));
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < 6; index += 1) {
       await harness.repository.orders.create({
         shopperId: shopper.shopperId,
         status: 'delivered',
         goodsEstimatePence: 500,
-        feePence: 799,
-        totalEstimatePence: 1349,
+        feePence: 549,
+        totalEstimatePence: 1099,
         deliveryAddress: '12 Example Street',
         items: [],
       });
     }
     await sweepAt('2026-09-16T08:29:00.000Z');
     expect(texts.at(-1)?.body).toContain(
-      'This is your 6th order this month. Your plan includes 5, so this one has an extra £5.99 delivery charge.',
+      'This is your 7th order this month. Your plan includes 6, so this one has an extra £1.50 delivery charge.',
     );
     await sweepAt('2026-09-16T09:00:30.000Z');
     const placed = (await harness.repository.orders.listForShopper(shopper.shopperId)).find(
@@ -192,9 +192,9 @@ describe('a Set that sends itself', () => {
     );
     expect(placed).toMatchObject({
       status: 'paid',
-      feePence: 799,
-      allowanceExtraPence: 599,
-      totalEstimatePence: 250 + 100 + 799 + 599,
+      feePence: 549,
+      allowanceExtraPence: 150,
+      totalEstimatePence: 250 + 100 + 549 + 150,
       runnerPaymentPence: 500,
     });
   });

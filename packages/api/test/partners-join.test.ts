@@ -540,7 +540,7 @@ describe('a café or takeaway', () => {
       shopperId: shopper.id,
       status: 'paid',
       goodsEstimatePence: 350,
-      feePence: 1099,
+      feePence: 699,
       totalEstimatePence: 1549,
       deliveryAddress: '1 High Street, Rainham ME8 7JE',
       items: [{ catalogueItemId: item.id, name: item.name, quantity: 1, estimatedPricePence: 350 }],

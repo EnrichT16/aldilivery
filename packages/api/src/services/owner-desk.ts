@@ -69,7 +69,7 @@ export type DeskContext = Pick<
   | 'backgroundChecks'
   | 'photoStore'
 > &
-  Partial<Pick<AppContext, 'sendPush'>>;
+  Partial<Pick<AppContext, 'sendPush' | 'payments'>>;
 
 export interface AskOwnerInput {
   kind: OwnerMatterKind;
@@ -315,11 +315,16 @@ async function stillNeedsOwner(ctx: DeskContext, matter: OwnerMatter): Promise<b
     case 'scheduled_today':
     case 'allocation_returned':
     case 'referral_level':
-    case 'ambassador_review':
     case 'ambassador_application':
     case 'ambassador_report':
     case 'ambassador_promise':
       return true;
+    case 'ambassador_review': {
+      // A payment waiting for his yes (ruling 107), until it is decided; anything else is heard.
+      if (!matter.subjectId.startsWith('withdrawal:')) return true;
+      const row = await repository.ambassadors.findWithdrawal(matter.subjectId.slice(11));
+      return row?.status === 'waiting_approval';
+    }
     case 'ambassador_share_held': {
       // Until staff release or cancel the held share (31 October 2026).
       const entry = await repository.ambassadors.findByReference(matter.subjectId);
@@ -602,6 +607,30 @@ async function carryOut(
         },
         log,
       );
+      return;
+    }
+    case 'ambassador_review': {
+      // His yes sends an Ambassador's payment to their bank (ruling 107); his no keeps it unpaid.
+      if (!matter.subjectId.startsWith('withdrawal:')) return;
+      const id = matter.subjectId.slice(11);
+      const { approveWithdrawal, refuseWithdrawal } = await import('./ambassadors.js');
+      const { payments } = ctx;
+      if (!payments) throw new ApiError(400, 'bad_request', 'Payments are not set up here.');
+      try {
+        if (!approve) await refuseWithdrawal(ctx, id, by);
+        else {
+          const sent = await approveWithdrawal({ ...ctx, payments }, id, by, log);
+          const row = await repository.ambassadors.findWithdrawal(id);
+          if (row?.status === 'failed') throw new ApiError(400, 'bad_request', sent.message);
+        }
+      } catch (failure) {
+        // A 409 reads as "already dealt with" here; one that still waits says why instead.
+        const row = await repository.ambassadors.findWithdrawal(id);
+        if (failure instanceof ApiError && row?.status === 'waiting_approval') {
+          throw new ApiError(400, 'bad_request', failure.message);
+        }
+        throw failure;
+      }
       return;
     }
     case 'message_approval': {

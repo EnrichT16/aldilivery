@@ -46,16 +46,15 @@
     "runnerPaymentPence": 500,
     "delivery": {
       "bands": [
-        { "upToPence": 3000, "payAsYouGoPence": 1099, "membershipPence": 799, "plusPence": 699 },
-        { "upToPence": 6000, "payAsYouGoPence": 1299, "membershipPence": 799, "plusPence": 699 },
-        { "upToPence": null, "payAsYouGoPence": 1499, "membershipPence": 999, "plusPence": 899 }
+        { "upToPence": 6000, "payAsYouGoPence": 699, "membershipPence": 549, "plusPence": 549 },
+        { "upToPence": null, "payAsYouGoPence": 999, "membershipPence": 999, "plusPence": 899 }
       ],
       "allowance": {
-        "membershipOrders": 5,
+        "membershipOrders": 6,
         "plusOrders": 8,
-        "familyOrdersEach": 5,
-        "extraChargePence": 599,
-        "extraEvery": 3
+        "familyOrdersEach": 6,
+        "extraChargePence": 150,
+        "extraEvery": 1
       }
     },
     "itemCharge": {
@@ -63,6 +62,7 @@
       "stepPence": 50,
       "everyPence": 600
     },
+    "minimumOrderPence": 2000,
     "maximumProductPence": 6000,
     "maximumOrderGoodsPence": 15000,
     "maximumBasketGoodsPence": 45000,
@@ -129,7 +129,7 @@
   "extras": {
     "recipePassPence": 199,
     "recipePassDays": 30,
-    "membershipPence": 1000,
+    "membershipPence": 499,
     "plusPence": 1500,
     "familyPence": 2000,
     "familyMaximum": 4,
@@ -288,8 +288,10 @@
     "voucherRingSeconds": 90
   },
   "restaurants": {
-    "ozisSharePence": 700,
-    "minimumOrderPence": 1000,
+    "feePence": 699,
+    "partnerFeePence": 399,
+    "partnerMemberFeePence": 299,
+    "minimumOrderPence": 1200,
     "preferredDiscountPercent": 20,
     "maximumDiscountPercent": 50,
     "maximumMarkupPercent": 100
@@ -307,7 +309,17 @@
     "groceryItemChargeShare": 0.01,
     "groceryMarkupShare": 0.01,
     "groceryDiscountShare": 0.01,
-    "months": 12,
+    "levels": [
+      { "fromBusinesses": 0, "ratePercent": 5, "months": 6 },
+      { "fromBusinesses": 10, "ratePercent": 7, "months": 12 }
+    ],
+    "earlierTermsMonths": 12,
+    "restaurantBonuses": [
+      { "afterOrders": 5, "pence": 500 },
+      { "afterOrders": 20, "pence": 1500 }
+    ],
+    "ownerApprovesEveryPayment": true,
+    "automaticPaymentEveryDays": 7,
     "planShare": 0.05,
     "branchShareFactor": 0.25,
     "holdDays": 30,
@@ -323,9 +335,7 @@
     "monthlyPrizeBarPence": 12500,
     "monthlyPrizeFromMonth": "2026-11",
     "monthlyPrizeUntilMonth": "2027-11",
-    "firstBusinessBonusPence": 1000,
-    "firstBusinessBonusAfterOrders": 4,
-    "maxIndividualRatePercent": 5,
+    "maxIndividualRatePercent": 7,
     "linkTextsPerDay": 20
   },
   "ambassadorProtection": {
@@ -562,7 +572,7 @@
     }
   },
   "areas": {
-    "about": "Areas (Anthony, 30 October 2026). Ozi Delivery runs across the whole UK, and every area is open: nobody is ever refused because of where they are. An area is a UK postcode area, the letters a postcode starts with; an area missing from 'names' is called by its letters. 'groups' are areas run as one: the London postcode areas are one area, London. Areas are kept for staff to see and for sending jobs to local Runners, same area, nearest first; staff can pause one. 'openWords' is what a Shopper asking about an area is told ({area} is its name). 'noRunnerWords' is the gentle warning given only as a Shopper places an order, on the confirmation screen, by voice and on the telephone, when their delivery area has no approved Runner able to work yet or is paused; it never stops the order. 'goAheadQuestion' is asked after it by voice and on the telephone, and 'noRunnerOkButton' and 'noRunnerShareButton' are its two buttons on the screen. 'inviteDriverWords' goes with the Shopper's referral link to a driver ({link} is the link). 'runnerJoinedWords' is the one text a warned Shopper gets when a Runner is approved in their area, never sent between 'textQuietFrom' and 'textQuietUntil' (UK time). 'statusHasRunner', 'statusNoRunner' and 'statusPaused' are the status words on the staff Areas page. A Runner's live position older than 'livePositionMinutes' is not trusted, and their home postcode is used. The Runner app shares where they are every 'shareOnShiftSeconds' while on shift, and every 'shareOnJobSeconds' at most while they have a job in hand.",
+    "about": "Areas (Anthony, 30 October 2026). Ozi Delivery runs across the whole UK, and every area is open: nobody is ever refused because of where they are. An area is a UK postcode area, the letters a postcode starts with; an area missing from 'names' is called by its letters. 'groups' are areas run as one: the London postcode areas are one area, London. Areas are kept for staff to see and for sending jobs to local Runners, same area, nearest first; staff can pause one. 'openWords' is what a Shopper asking about an area is told ({area} is its name). 'noRunnerWords' is the gentle warning given only as a Shopper places an order, on the confirmation screen, by voice and on the telephone, when their delivery area has no approved Runner able to work yet or is paused; it never stops the order. 'goAheadQuestion' is asked after it by voice and on the telephone, and 'noRunnerOkButton' and 'noRunnerShareButton' are its two buttons on the screen. 'inviteDriverWords' goes with the Shopper's referral link to a driver ({link} is the link). 'runnerJoinedWords' is the one text a warned Shopper gets when a Runner is approved in their area, never sent between 'textQuietFrom' and 'textQuietUntil' (UK time). 'statusHasRunner', 'statusNoRunner' and 'statusPaused' are the status words on the staff Areas page. A Runner's live position older than 'livePositionMinutes' is not trusted, and their home postcode is used. 'towns' are the post towns by postcode district, the letters and number a postcode starts with, and 'townWords' is how a Shopper's own is said at the top of the shop, from the postcode of their saved address ({town} is the name); a district missing from 'towns' says nothing. The Runner app shares where they are every 'shareOnShiftSeconds' while on shift, and every 'shareOnJobSeconds' at most while they have a job in hand.",
     "names": {
       "AB": "Aberdeen",
       "AL": "St Albans",
@@ -692,6 +702,29 @@
     "noRunnerShareButton": "Send my referral link",
     "inviteDriverWords": "I order my shopping with Ozi Delivery, and there's no Runner (driver) near me yet. If you drive, you could sign up as a Runner and deliver in our area: {link}",
     "runnerJoinedWords": "A Runner (driver) has joined in your area. You can order now.",
+    "townWords": "You are in {town}.",
+    "towns": {
+      "ME1": "Rochester, Medway",
+      "ME2": "Rochester, Medway",
+      "ME3": "Rochester, Medway",
+      "ME4": "Chatham, Medway",
+      "ME5": "Chatham, Medway",
+      "ME6": "Snodland, Kent",
+      "ME7": "Gillingham, Medway",
+      "ME8": "Gillingham, Medway",
+      "ME9": "Sittingbourne, Kent",
+      "ME10": "Sittingbourne, Kent",
+      "ME11": "Queenborough, Kent",
+      "ME12": "Sheerness, Kent",
+      "ME13": "Faversham, Kent",
+      "ME14": "Maidstone, Kent",
+      "ME15": "Maidstone, Kent",
+      "ME16": "Maidstone, Kent",
+      "ME17": "Maidstone, Kent",
+      "ME18": "Maidstone, Kent",
+      "ME19": "West Malling, Kent",
+      "ME20": "Aylesford, Kent"
+    },
     "statusHasRunner": "Has a Runner (driver)",
     "statusNoRunner": "No Runner (driver) yet",
     "statusPaused": "Paused",

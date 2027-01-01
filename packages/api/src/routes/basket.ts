@@ -8,7 +8,9 @@
 import type { FastifyInstance } from 'fastify';
 import {
   markupDisclosureWords,
+  belowMinimumOrder,
   formatPence,
+  minimumOrderWords,
   isDay,
   needsVehicle,
   overOneRunnerWords,
@@ -99,7 +101,12 @@ export async function registerBasketRoutes(app: FastifyInstance): Promise<void> 
       allowanceExtraPence: priced.allowanceExtraPence,
       totalPence: priced.totalPence,
       deliveryPlan: priced.plan,
-      ...allowanceFields(priced.restaurant ? null : allowance),
+      ...allowanceFields(priced.restaurant ? null : allowance, priced.allowanceExtraPence),
+      // The smallest grocery order (ruling 107): said while there is time to add something.
+      minimumWords:
+        !priced.restaurant && belowMinimumOrder(priced, config.fees)
+          ? minimumOrderWords(priced, config.fees, (pence) => formatPence(pence, symbol))
+          : null,
       carNeeded,
       // The restaurant it is from, or null for groceries. The counter price is the Runner's and
       // Ozi's business, so it is not told to the Shopper: they see and pay shop prices.
@@ -121,11 +128,17 @@ export async function registerBasketRoutes(app: FastifyInstance): Promise<void> 
         total: formatPence(priced.totalPence, symbol),
       },
       explanation: [
-        `The shopping is about ${formatPence(shopping, symbol)}, with the item charges included: ${formatPence(priced.goodsPence, symbol)} at the shop's prices and ${formatPence(priced.itemChargesPence, symbol)} of item charges.`,
+        priced.restaurant
+          ? `The dishes come to about ${formatPence(shopping, symbol)}.`
+          : `The shopping is about ${formatPence(shopping, symbol)}, with the item charges included: ${formatPence(priced.goodsPence, symbol)} at the shop's prices and ${formatPence(priced.itemChargesPence, symbol)} of item charges.`,
         priced.restaurant
           ? `The restaurant fee is ${formatPence(priced.feePence, symbol)}, in place of delivery.`
           : `Delivery is ${formatPence(priced.feePence, symbol)}.`,
-        ...(allowance?.words && !priced.restaurant ? [allowance.words] : []),
+        ...(!priced.restaurant
+          ? [allowance?.wordsFor(priced.allowanceExtraPence) ?? null].filter(
+              (words): words is string => words !== null,
+            )
+          : []),
         `So about ${formatPence(priced.totalPence, symbol)} altogether.`,
         ...(priceNote ? [priceNote] : []),
         'You pay what the till says for the shopping, so the total may change a little.',
@@ -140,12 +153,12 @@ export async function registerBasketRoutes(app: FastifyInstance): Promise<void> 
    * everything as linked orders. Nothing hidden: every order, its Runner and its delivery.
    */
   /** Where the Shopper stands with the monthly allowance (ruling 73), for the screen. */
-  function allowanceFields(allowance: AllowanceStanding | null) {
+  function allowanceFields(allowance: AllowanceStanding | null, chargedPence: number) {
     return {
       allowancePlan: allowance?.plan ?? 'payg',
       orderNumberThisMonth: allowance?.orderNumber ?? null,
       ordersIncluded: allowance?.included ?? null,
-      allowanceWords: allowance?.words ?? null,
+      allowanceWords: allowance?.wordsFor(chargedPence) ?? null,
     };
   }
 
@@ -180,7 +193,7 @@ export async function registerBasketRoutes(app: FastifyInstance): Promise<void> 
       totalPence: priced.totalPence,
       extraDeliveryPence: priced.extraDeliveryPence,
       deliveryPlan: priced.plan,
-      ...allowanceFields(allowance),
+      ...allowanceFields(allowance, priced.allowanceExtraPence),
       carNeeded: true,
       lines: priced.lines,
       parts,

@@ -1846,7 +1846,8 @@ model AmbassadorEntry {
   ambassadorKind String
   ambassadorId   String
   /// share (of an order's profit), bonus (of the first Partner Plus payment), deduction,
-  /// payment, prize (Top Ambassador of the month, ruling 91) or first-business-bonus (the same).
+  /// payment, prize (Top Ambassador of the month, ruling 91), first-business-bonus (the same, until
+  /// 1 January 2027) or restaurant-bonus (ruling 107).
   kind           String
   /// The business it was earned from; null for a payment.
   partnerShopId  String?

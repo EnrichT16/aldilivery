@@ -358,6 +358,14 @@ describe('the configuration parser refuses to contradict a rule', () => {
     return withFees({ delivery: { ...delivery, bands } });
   }
 
+  /** The live bands with a third put between them, and its figures changed: still supported. */
+  function withThreeBands(changes: Record<string, unknown>): Record<string, unknown> {
+    const delivery = (goodConfig()['fees'] as Record<string, Record<string, unknown>>)['delivery']!;
+    const [first, last] = delivery['bands'] as Record<string, unknown>[];
+    const middle = { ...first, upToPence: 9000, ...changes };
+    return withFees({ delivery: { ...delivery, bands: [first, middle, last] } });
+  }
+
   /** The live monthly allowance (ruling 73), with some of its figures changed. */
   function withAllowance(changes: Record<string, unknown>): Record<string, unknown> {
     const delivery = (goodConfig()['fees'] as Record<string, Record<string, unknown>>)['delivery']!;
@@ -367,11 +375,11 @@ describe('the configuration parser refuses to contradict a rule', () => {
 
   it('reads the monthly order allowance, and refuses one that makes no sense (ruling 73)', () => {
     expect(config.fees.delivery.allowance).toEqual({
-      membershipOrders: 5,
+      membershipOrders: 6,
       plusOrders: 8,
-      familyOrdersEach: 5,
-      extraChargePence: 599,
-      extraEvery: 3,
+      familyOrdersEach: 6,
+      extraChargePence: 150,
+      extraEvery: 1,
     });
     expect(() => parseStoreConfig(withAllowance({ membershipOrders: 0 }))).toThrow(
       /fees\.delivery\.allowance\.membershipOrders/,
@@ -390,7 +398,7 @@ describe('the configuration parser refuses to contradict a rule', () => {
   });
 
   it('rejects a pay-as-you-go delivery price, in any band, that would not cover the Runner (Rule Two)', () => {
-    for (const index of [0, 1, 2]) {
+    for (const index of [0, 1]) {
       expect(() => parseStoreConfig(withBand(index, { payAsYouGoPence: 500 }))).toThrow(
         /does not cover the Runner/,
       );
@@ -408,19 +416,19 @@ describe('the configuration parser refuses to contradict a rule', () => {
   });
 
   it('requires the bands to rise, the last one open-ended, and no dearer band cheaper (Rule Four)', () => {
-    expect(() => parseStoreConfig(withBand(2, { upToPence: 9000 }))).toThrow(
+    expect(() => parseStoreConfig(withBand(1, { upToPence: 9000 }))).toThrow(
       /last band must have upToPence null/,
     );
     expect(() => parseStoreConfig(withBand(0, { upToPence: null }))).toThrow(
       /only be null on the last band/,
     );
-    expect(() => parseStoreConfig(withBand(1, { upToPence: 3000 }))).toThrow(
+    expect(() => parseStoreConfig(withThreeBands({ upToPence: 6000 }))).toThrow(
       /must be above the band before it/,
     );
-    expect(() => parseStoreConfig(withBand(1, { payAsYouGoPence: 1098 }))).toThrow(
+    expect(() => parseStoreConfig(withBand(1, { payAsYouGoPence: 698 }))).toThrow(
       /never dearer to deliver/,
     );
-    expect(() => parseStoreConfig(withBand(2, { plusPence: 698 }))).toThrow(
+    expect(() => parseStoreConfig(withBand(1, { plusPence: 548 }))).toThrow(
       /never dearer to deliver/,
     );
     expect(() => parseStoreConfig(withFees({ delivery: { bands: [] } }))).toThrow(StoreConfigError);

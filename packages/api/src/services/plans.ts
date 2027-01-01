@@ -8,11 +8,11 @@
  *   a month, two free Ozi Finds It a month, my regular Runner where possible, priority at busy
  *   times, no adverts, a friendly check-in after a while without an order.
  * - Ozi Family and Carer (£20 a month): all of Plus for up to four people in different homes,
- *   5 orders a month for each of them; the payer sees every order and is told at each stage,
+ *   6 orders a month for each of them; the payer sees every order and is told at each stage,
  *   approves orders above a limit they set, pays with one card, and has a weekly summary.
  *
- * Past a plan's allowance, the next order has an extra delivery charge (£5.99), then two orders
- * without it, then the extra again (`allowanceExtraPence` in core). The Shopper is told before
+ * Past a plan's allowance, each order has an extra delivery charge (£1.50, ruling 107), never
+ * taking delivery above the pay-as-you-go price (`allowanceExtraPence` in core). The Shopper is told before
  * the one yes. Pay as you go has no allowance.
  *
  * Every new Shopper has their first month of membership free, from sign-up, and pays the
@@ -206,6 +206,8 @@ export interface AllowanceStanding {
   extraPence: number;
   /** What the Shopper is told before the yes, or null when there is nothing to say. */
   words: string | null;
+  /** The same, for the extra a priced basket really carries, which may be less (ruling 107). */
+  wordsFor: (chargedPence: number) => string | null;
 }
 
 /** The monthly allowance for this Shopper's next order (ruling 73), with the words to say. */
@@ -227,6 +229,7 @@ export async function allowanceFor(
     included: orderAllowanceFor(plan, allowance),
     extraPence: allowanceExtraPence(plan, orderNumber, allowance),
     words: allowanceWords(plan, orderNumber, allowance, money),
+    wordsFor: (chargedPence) => allowanceWords(plan, orderNumber, allowance, money, chargedPence),
   };
 }
 

@@ -23,7 +23,7 @@ export interface CatalogueItem {
    * The restaurant, café or takeaway a dish is from (Anthony, 30 October 2026), or null for
    * everything else. A basket of one restaurant's dishes is a restaurant order.
    */
-  restaurant?: { shopId: string; name: string; markedUp?: boolean } | null;
+  restaurant?: { shopId: string; name: string; markedUp?: boolean; partner?: boolean } | null;
 }
 
 export interface CatalogueResult {
@@ -2881,7 +2881,7 @@ export interface OrganisationDashboard {
   upcoming: Array<{ person: string; office: string; dayOfWeek: number; estimatePence: number }>;
   /** The Membership delivery for an everyday shop (the smallest band). */
   deliveryFeePence: number;
-  /** Membership delivery by the value of the shop, in words: "£5.99 for shopping up to £60.00, and £9.99 over £60.00". */
+  /** Membership delivery by the value of the shop, in words: "£5.49 for shopping up to £60.00, and £9.99 over £60.00". */
   deliveryWords: string;
   /** What the organisation pays a month: £10 a client, every 51st client £5 (ruling 58). */
   plan?: {
@@ -4029,9 +4029,9 @@ export interface MyReferrals {
     bankReady: boolean;
     withdrawals: Array<{ id: string; requestedAt: string; words: string }>;
     /**
-     * Top Ambassador of the month and the first-business bonus (ruling 91): their own standing
+     * Top Ambassador of the month and the restaurant bonus (ruling 91): their own standing
      * this month, whether the bar is met so far, last month's winner by first name, and their
-     * first-business bonus. Missing from an older server; null before they have applied.
+     * restaurant bonus. Missing from an older server; null before they have applied.
      */
     prize?: AmbassadorPrizePanel | null;
     /**
@@ -4061,6 +4061,8 @@ export interface AmbassadorPrizePanel {
   barWords: string;
   lastMonthWords: string;
   firstBusinessWords: string;
+  /** Their level, and what the next one gives (ruling 107). Missing from an older server. */
+  levelWords?: string;
 }
 
 /** One month's Top Ambassador decision, for the owner (ruling 91). */

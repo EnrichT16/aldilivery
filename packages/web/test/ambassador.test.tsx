@@ -133,13 +133,20 @@ describe('the /ambassador page', () => {
     const text = container.querySelector('main')?.textContent ?? '';
     expect(text).toMatch(/an independent marketer/);
     expect(text).toMatch(/also introduce Runners \(drivers\) and Shoppers/);
-    expect(text).toMatch(/2% of the mark-up we keep, plus 2% of the discount we keep/);
+    expect(text).toMatch(
+      /5% for 6 months from the day we approve each business, then 7% for 12 months once you have brought in 10 businesses/,
+    );
+    expect(text).toMatch(
+      /you earn £5 once|: £5 once it has 5 paid orders, and £15 more once it has 20/,
+    );
+    expect(text).toMatch(/gives us £4\.00 of it: you earn £0\.20/);
     expect(text).toMatch(/1% of the item charges, 1% of any mark-up and 1% of any discount/);
     expect(text).toMatch(/a quarter of the rate/);
     expect(text).toMatch(/A one-off 5% of a business's first Partner Plus payment/);
-    expect(text).toMatch(/For 12 months from the day we approve each business/);
     expect(text).toMatch(/held for 30 days after delivery/);
-    expect(text).toMatch(/at least £10 available/);
+    expect(text).toMatch(
+      /at least £10 ready, your payment is made up by itself\. The founder approves it/,
+    );
     expect(
       screen.getByText('Examples only. What you earn depends on real orders.'),
     ).toBeInTheDocument();
@@ -273,7 +280,7 @@ describe('applying', () => {
     ).toBeInTheDocument();
     expect(sent.find((row) => row.path === '/ambassador/join')?.body).toEqual({
       termsAgreed: true,
-      termsVersion: '2026-11-02',
+      termsVersion: '2027-01-01',
     });
     await noViolations(container);
 
@@ -433,7 +440,7 @@ describe('the Ambassador dashboard', () => {
                   barWords: 'The £25 prize is on this month.',
                   lastMonthWords: 'No prize last month, as not enough orders came in.',
                   firstBusinessWords:
-                    'Your first business has completed 2 of 4 orders. At 4, you earn a £10 one-off bonus.',
+                    'Mama Joy has 2 of 5 paid orders. At 5, you earn £5.',
                 },
               },
             }),
@@ -453,7 +460,7 @@ describe('the Ambassador dashboard', () => {
     ).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        'Your first business has completed 2 of 4 orders. At 4, you earn a £10 one-off bonus.',
+        'Mama Joy has 2 of 5 paid orders. At 5, you earn £5.',
       ),
     ).toBeInTheDocument();
     await noViolations(container);
@@ -1498,7 +1505,7 @@ describe('"Links and QR codes" on the staff Ambassadors page (ruling 94)', () =>
 });
 
 describe('the Ambassador’s own rate on the dashboard (ruling 94)', () => {
-  it('shows "Your rate: 3%" with the standard rate beside it, and the standard rate otherwise', async () => {
+  it('shows "Your rate: 6%" with the standard rate beside it, and the standard rate otherwise', async () => {
     stubWith((_method, path) =>
       path === '/referrals/me'
         ? reply(
@@ -1506,15 +1513,15 @@ describe('the Ambassador’s own rate on the dashboard (ruling 94)', () => {
               ambassador: {
                 ...APPROVED,
                 rate: {
-                  percent: 3,
-                  standardPercent: 2,
+                  percent: 6,
+                  standardPercent: 5,
                   individual: true,
-                  multiplier: 1.5,
-                  words: '3%, where the standard rate is 2%',
+                  multiplier: 3,
+                  words: '6%, where the standard rate is 5%',
                   setAt: '2026-11-03T10:00:00.000Z',
                   setBy: 'Anthony',
                 },
-                rateWords: 'Your rate: 3%',
+                rateWords: 'Your rate: 6%',
               },
             }),
           )
@@ -1523,7 +1530,7 @@ describe('the Ambassador’s own rate on the dashboard (ruling 94)', () => {
     const first = renderAt('/ambassador/home');
     expect(
       await screen.findByText(
-        'Your rate: 3% (an individual rate; the standard rate is 2%, and yours applies to every share from the day it was set)',
+        'Your rate: 6% (an individual rate; the standard rate is 5%, and yours applies to every share from the day it was set)',
       ),
     ).toBeInTheDocument();
     first.unmount();
@@ -1535,22 +1542,24 @@ describe('the Ambassador’s own rate on the dashboard (ruling 94)', () => {
               ambassador: {
                 ...APPROVED,
                 rate: {
-                  percent: 2,
-                  standardPercent: 2,
+                  percent: 5,
+                  standardPercent: 5,
                   individual: false,
                   multiplier: 1,
-                  words: 'the standard rate of 2%',
+                  words: 'the standard rate of 5%',
                   setAt: null,
                   setBy: null,
                 },
-                rateWords: 'Your rate: 2%',
+                rateWords: 'Your rate: 5%',
               },
             }),
           )
         : null,
     );
     renderAt('/ambassador/home');
-    expect(await screen.findByText('Your rate: 2% (the standard rate)')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Your rate: 5% on restaurants (the standard rate)'),
+    ).toBeInTheDocument();
   });
 
   it('says in the terms that the owner may grant an individual rate, without a new version', async () => {
@@ -1558,9 +1567,9 @@ describe('the Ambassador’s own rate on the dashboard (ruling 94)', () => {
     renderAt('/ambassador/terms');
     expect(
       await screen.findByText(
-        /The owner may grant you a rate above the standard one, up to 5%, applied to every share on orders from the day it is set\./,
+        /The owner may grant you a rate above the standard one, up to 7%, applied to every share on orders from the day it is set, wherever it is better than your level\./,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('Version 2026-11-02.')).toBeInTheDocument();
+    expect(screen.getByText('Version 2027-01-01.')).toBeInTheDocument();
   });
 });

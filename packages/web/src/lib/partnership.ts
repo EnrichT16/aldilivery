@@ -1,4 +1,9 @@
-import { ambassadorOrderSharePence, deliveryPriceRange, shareWords } from '@aldilivery/core';
+import {
+  ambassadorLevelFor,
+  ambassadorLevelsWords,
+  deliveryPriceRange,
+  shareWords,
+} from '@aldilivery/core';
 
 import { storeConfig } from '../config';
 import { money } from './money';
@@ -27,9 +32,10 @@ export const REVIEW_POINTS_WORDS = 'Reviewers earn points for any honest rating.
  */
 export const PREFERRED_PARTNER_WORDS = 'Preferred Partner';
 
-/** "Restaurant fee £12": a restaurant order's flat fee, in place of delivery, from config. */
-export function restaurantFeeShortWords(): string {
-  return `Restaurant fee ${money(storeConfig.restaurants.feePence).replace(/\.00$/, '')}`;
+/** "Delivery £3.99" from a partner restaurant, "Delivery £6.99" from any other, from config. */
+export function restaurantFeeShortWords(partner: boolean): string {
+  const { feePence, partnerFeePence } = storeConfig.restaurants;
+  return `Delivery ${money(partner ? partnerFeePence : feePence)}`;
 }
 
 /** "Delivery from £6.99": the lowest delivery price on any plan, from config. */
@@ -70,14 +76,12 @@ export function ambassadorEarningWords(): {
 } {
   const rates = storeConfig.ambassador;
   const share = (value: number): string => shareWords(value);
+  const first = ambassadorLevelFor(0, rates);
   const quarter = (value: number): string => shareWords(value * rates.branchShareFactor);
-  const example = ambassadorOrderSharePence(
-    { kind: 'restaurant', markupPence: 500, discountPence: 200, itemChargesPence: 0 },
-    rates,
-  );
+  const example = Math.round((400 * first.ratePercent) / 100);
   return {
-    restaurant: `On a restaurant's, café's or takeaway's orders: ${share(rates.restaurantMarkupShare)} of the mark-up we keep (what the Shopper pays over the restaurant's own price) and ${share(rates.restaurantDiscountShare)} of the discount we keep (the restaurant's own price less what we pay at the counter). For example, a ${money(1000)} dish with a 50% mark-up and a 20% discount: ${share(rates.restaurantMarkupShare)} of ${money(500)} and ${share(rates.restaurantDiscountShare)} of ${money(200)}, ${money(example)}. Never the item charges or the restaurant fee.`,
-    grocery: `On a shop's orders: ${share(rates.groceryItemChargeShare)} of the item charges on its things, and ${share(rates.groceryMarkupShare)} of any mark-up and ${share(rates.groceryDiscountShare)} of any discount we keep. Never the delivery fee.`,
-    branch: `Another branch of the same business that joins through your link earns you a quarter of each rate: ${quarter(rates.restaurantMarkupShare)} and ${quarter(rates.restaurantDiscountShare)} on a restaurant, ${quarter(rates.groceryItemChargeShare)} on a shop. A branch that joins without your link earns you nothing.`,
+    restaurant: `On a restaurant's, café's or takeaway's orders: ${ambassadorLevelsWords(rates)}. It is a share of what we keep from the restaurant: the discount it gives us, and any mark-up it agreed. For example, ${money(2000)} of dishes at a 20% discount gives us ${money(400)}, and ${first.ratePercent}% of that is ${money(example)}. Never a share of the restaurant fee.`,
+    grocery: `On a shop's orders: ${share(rates.groceryItemChargeShare)} of the item charges on its things, and ${share(rates.groceryMarkupShare)} of any mark-up and ${share(rates.groceryDiscountShare)} of any discount we keep, for the same number of months. Never the delivery fee.`,
+    branch: `Another branch of the same business that joins through your link earns you a quarter of each rate: ${quarter(first.ratePercent / 100)} on a restaurant, ${quarter(rates.groceryItemChargeShare)} on a shop. A branch that joins without your link earns you nothing.`,
   };
 }

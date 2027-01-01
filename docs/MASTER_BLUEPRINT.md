@@ -114,9 +114,10 @@ them there; tests pin the core ones so a change is made on purpose.
 | What | Price | Set by |
 | --- | --- | --- |
 | Item charge on every unit | **50p**, plus **50p for every whole £6** of the shop price (under £6 50p; £6-£11.99 £1; £12-£17.99 £1.50; £18-£23.99 £2; £24 £2.50; and so on), times the quantity; every plan; always included in the price shown or spoken | Ruling 58, Rule Three (amended) |
-| Delivery, pay as you go (no plan, and the free month) | **£7.99** for shopping up to £30.00 at shop prices; **£9.99** over £30 up to £60; **£13.50** over £60 | Ruling 63 (`fees.delivery.bands`), Rule Three (amended) |
-| Delivery, Ozi Membership, and people an organisation looks after | **£5.99** up to £60 of shopping; **£9.99** over £60 | Ruling 63 |
-| Delivery, Ozi Plus and Ozi Family and Carer | **£3.99** up to £60 of shopping; **£7.99** over £60 (below the Runner's £5 on an everyday shop: the plan's monthly price and the item charges make it up) | Ruling 63 |
+| Delivery, pay as you go (no plan, and the free month) | **£6.99** for shopping up to £60.00 at shop prices; **£9.99** over £60 | Ruling 107 (`fees.delivery.bands`), Rule Three (amended) |
+| Delivery, Ozi Membership, and people an organisation looks after | **£5.49** up to £60 of shopping, for 6 orders a month, then up to £1.50 extra; **£9.99** over £60 | Ruling 107 |
+| Delivery, Ozi Plus and Ozi Family and Carer | **£5.49** up to £60 of shopping; **£8.99** over £60; 8 orders a month on Plus, 6 for each person on Family and Carer, then up to £1.50 extra | Ruling 107 |
+| Smallest grocery or shop order | **£20** at the prices shown, before delivery | Ruling 107 (`fees.minimumOrderPence`) |
 | Runner's share of every delivery | **£5.00**, untouched, whatever the basket and plan; the business keeps the rest and the item charges | Section B, Rule Two |
 | Runner's pay for a big order delivered whole | **£7.00** for £120.00 or more of shopping at shop prices; on Plus and Family and Carer (£7.99 delivery over £60) the delivery fee then makes a small loss, covered by the item charges | Ruling 60 (`fees.largeOrderRunnerPaymentPence`, `fees.largeOrderFromPence`) |
 | Runner's pay for each part of a split job | **£5.00** a part; the Shopper's delivery does not change (a three-way split pays £15 against £13.50 delivery, covered by item charges) | Ruling 60 (`dispatch.splitRunnerPayPence`) |
@@ -131,15 +132,16 @@ them there; tests pin the core ones so a change is made on purpose.
 | In-app calls | **5p a minute**, paid by the Shopper; a Runner never pays | Section B, rulings 2 Oct 1 and 16 |
 | Outstanding call balance before more people can be added to a call | **£10.00** | Ruling 16 |
 | Ozi Recipes, the Recipe Pass | **£1.99 for 30 days**, never renews by itself | Ruling 36 |
-| Ozi Membership | **£10 a month**, only when the Shopper chooses to join; delivery £5.99 up to £60 and £9.99 over, Recipes, one free Finds It a month, favourites | Ruling 58 (replaces ruling 37's Plus), ruling 63 |
-| Ozi Plus | **£15 a month**; all of Membership, delivery £3.99 up to £60 and £7.99 over, my regular Runner, priority at busy times, no adverts, a check-in after 14 days without an order | Ruling 58 |
+| Ozi Membership | **£4.99 a month**, only when the Shopper chooses to join; delivery £5.49 up to £60 and £9.99 over, £2.99 from a partner restaurant, Recipes, one free Finds It a month, favourites | Ruling 107 (was £10, ruling 58) |
+| Ozi Plus | **£15 a month**; all of Membership, delivery £5.49 up to £60 and £8.99 over, my regular Runner, priority at busy times, no adverts, a check-in after 14 days without an order | Rulings 58, 107 |
 | Ozi Family and Carer | **£20 a month**, up to 4 people in different homes; all of Plus; the payer sees every order with stage alerts, approves orders above a limit they set, one card pays, weekly summary | Ruling 58 |
 | Organisations | **£10 a client a month, every 51st client £5** (120 clients: £1,190) | Ruling 58 |
 | Ozi Finds It | **£2.00**, up to 3 shops looked in, given back if nothing is found; one free a month on any plan and in the free month | Rulings 37, 58 |
 | Gift cards | **£10, £20, £30 or £50** | Ruling 37 |
 | Basic listing (a shop) | **Free for ever** for the first 100 shops to join: name, address, hours, up to 10 products (`extras.partners`) | Ruling 65 |
 | Partner Plus (a shop) | **£14.99 a month**, first month free: the full catalogue with photos, offers, Shop of the Month; paid from the dashboard through Stripe Checkout | Ruling 65 (replaces the £29.99 plan of rulings 41, 42) |
-| Restaurants, cafés and takeaways | **No monthly fee and no commission.** Dishes at shop price plus the item charge; a flat £12 restaurant fee in place of delivery (£5 to the Runner); £10 smallest order; never mixed with groceries. An optional agreed discount for Ozi: the Runner pays the discounted amount at the counter, the Shopper pays shop price, Ozi keeps the difference. 20% or more makes an Ozi Preferred Partner (listed first with the reason said, Partner Plus free, a free Spotlight week a month, the tie for Shop of the Month) | Ruling 65; Anthony, 30 October 2026 (replaced the 10% commission) |
+| Restaurants, cafés and takeaways | **No monthly fee and no commission.** Dishes at the price shown, no item charge; in place of delivery **£3.99** from a partner giving 20% or more (**£2.99** on a monthly plan), **£6.99** from any other; **£12** smallest order; never mixed with groceries. An optional agreed discount for Ozi: the Runner pays the discounted amount at the counter, the Shopper pays shop price, Ozi keeps the difference. 20% or more makes an Ozi Preferred Partner (listed first with the reason said, Partner Plus free, a free Spotlight week a month, the tie for Shop of the Month) | Ruling 65; Anthony, 30 October 2026 (replaced the 10% commission); ruling 107 |
+| Ambassadors | **5%** of what a restaurant gives us for 6 months, **7%** for 12 from the tenth business; **£5** after a restaurant's 5th paid order and **£15** after its 20th; shops 1%; put up for payment by itself, sent on the founder's yes | Ruling 107 (`ambassador.levels`, `ambassador.restaurantBonuses`) |
 | Services | **Free**: services with a price-from and a duration; quotes and call backs, no payment through us | Ruling 65 |
 | Spotlight (extra for shops on paid Partner Plus) | **£19.99 a month**, mentioned at most once a week to the same Shopper | Ruling 42 |
 | Spotlight Plus | **£39.99 a month**, up to three times a week | Ruling 42 |

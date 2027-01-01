@@ -186,7 +186,8 @@ export function Catalogue(): JSX.Element {
                 <div>
                   <p className="m-0 text-lead font-bold">{item.name}</p>
                   <p className="m-0 text-paper/90">
-                    {item.category} · about {money(shownPrice(item.estimatedPricePence))}
+                    {item.category} · about{' '}
+                    {money(shownPrice(item.estimatedPricePence, Boolean(item.restaurant)))}
                   </p>
                 </div>
                 <button

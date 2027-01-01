@@ -146,6 +146,11 @@ export interface TestAppOptions {
   brain?: OziBrain;
   /** The open price database (ruling 72). Off unless a test hands in a stand-in. */
   openPrices?: OpenPricesLookup;
+  /**
+   * The smallest grocery order as configured (ruling 107). Off unless a test asks: most tests
+   * order one pint of milk, and are about something else. minimum-order.test.ts turns it on.
+   */
+  minimumOrder?: boolean;
   /** Settings that differ from `testEnv`, such as a Twilio Auth Token. */
   env?: Partial<Env>;
   /** Ringing someone from our Twilio number. Off unless a test hands in a stand-in. */
@@ -164,7 +169,14 @@ export async function buildTestApp(
   startAt = new Date('2026-09-09T09:00:00.000Z'),
   options: TestAppOptions = {},
 ): Promise<TestHarness> {
-  const loaded = loadStoreConfig();
+  const asConfigured = loadStoreConfig();
+  const loaded: StoreConfig = {
+    ...asConfigured,
+    fees: {
+      ...asConfigured.fees,
+      minimumOrderPence: options.minimumOrder ? asConfigured.fees.minimumOrderPence : 0,
+    },
+  };
   const config =
     options.voicePaymentCeilingPence === undefined
       ? loaded

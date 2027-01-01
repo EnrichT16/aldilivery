@@ -20,7 +20,7 @@ import { ambassadorEarningWords } from '../lib/partnership';
  * Changed the same day for the founder's rulings: a quarter of the rate on another branch, and
  * earnings held for the refund window, following refunds, and withdrawn to a bank through Stripe.
  * Changed on 2 November 2026 (ruling 91): the Top Ambassador of the month prize, its bar, the
- * two-business minimum and its dates, and the one-off first-business bonus; the version is bumped
+ * two-business minimum and its dates, and the bonuses for each restaurant; the version is bumped
  * so every Ambassador agrees again.
  */
 export function AmbassadorTerms(): JSX.Element {
@@ -114,8 +114,7 @@ export function AmbassadorTerms(): JSX.Element {
         </h2>
         <ul className="m-0 ps-6 space-y-2">
           <li>
-            <strong>A share of what we keep</strong> on every order from a business you introduced,
-            for {rates.months} months from the day we approve that business.
+            <strong>A share of what we keep</strong> on every order from a business you introduced.
             <ul className="m-0 ps-6 space-y-1">
               <li>{earning.restaurant}</li>
               <li>{earning.grocery}</li>
@@ -133,14 +132,20 @@ export function AmbassadorTerms(): JSX.Element {
           <li>
             <strong>An individual rate.</strong> The owner may grant you a rate above the standard
             one, up to {rates.maxIndividualRatePercent}%, applied to every share on orders from the
-            day it is set. It is only ever in your favour, it never changes what you have already
-            earned, and your dashboard shows it as &ldquo;Your rate&rdquo;.
+            day it is set, wherever it is better than your level. It is only ever in your favour, it
+            never changes what you have already earned, and your dashboard shows it as &ldquo;Your
+            rate&rdquo;.
           </li>
           <li>
             <strong>Top Ambassador of the month.</strong> {prizes.prize}
           </li>
           <li>
-            <strong>First-business bonus.</strong> {prizes.bonus}
+            <strong>A bonus for each restaurant.</strong> {prizes.bonus}
+          </li>
+          <li>
+            <strong>Businesses approved before you agreed to these terms</strong> keep earning you a
+            share for {rates.earlierTermsMonths} months, as the earlier terms said, at the rates
+            above.
           </li>
           <li>
             Only businesses we have approved, with real orders, earn you anything. Your dashboard
@@ -164,9 +169,11 @@ export function AmbassadorTerms(): JSX.Element {
           How you are paid
         </h2>
         <p className="m-0">
-          We only ever pay what is available, never what is pending. We pay you monthly once at
-          least {minimum} is available, and you can also ask to withdraw it to your bank yourself
-          from your dashboard. Until then, it carries on to the next month.
+          We only ever pay what is available, never what is pending. Once at least {minimum} is
+          available and your bank details are set up, your payment is made up by itself, at most
+          once every {rates.automaticPaymentEveryDays} days, and you can also ask for it from your
+          dashboard. The founder approves every payment before it is sent. Until then, it is kept
+          for you.
         </p>
         <p className="m-0">
           To withdraw, you give your bank details to Stripe, our payment provider, on Stripe&rsquo;s

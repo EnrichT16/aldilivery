@@ -47,10 +47,12 @@ How it works
 
 1. Say or tap what you need. Ozi reads it back to you.
 2. You say yes. A Runner buys it at the shelf price, and you pay what the till receipt says.
-3. It comes to your door. Delivery is £7.99 for a shop of £15 or less, £13.50 above, or £7.99
-   with Ozi Membership and £5.99 with Ozi Plus. Every price you see includes a small item
-   charge. No surge pricing, no small order fee and no minimum spend. Your first month of
-   membership is free, and nothing is charged unless you choose to join.
+3. It comes to your door. Delivery is £6.99 for shopping up to £60 and £9.99 above, or £5.49 up
+   to £60 with Ozi Membership or Ozi Plus. Every grocery price you see includes a small item
+   charge. A takeaway from a partner restaurant is the price shown plus £3.99, or £6.99 from any
+   other. The smallest order is £20 of shopping, or £12 of takeaway. No surge pricing and no
+   small order fee. Your first month of membership is free, and nothing is charged unless you
+   choose to join.
 
 Your Runner
 

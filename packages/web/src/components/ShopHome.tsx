@@ -1,3 +1,4 @@
+import { townWords } from '@aldilivery/core';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -130,6 +131,7 @@ export function ShopHome({
     })
     .slice(0, 10);
   const assistant = storeConfig.assistantName;
+  const town = townWords(shopper?.deliveryAddress ?? '', storeConfig.areas);
 
   return (
     <div className="space-y-9">
@@ -137,6 +139,8 @@ export function ShopHome({
         {greeting(new Date())}
         {firstName ? `, ${firstName}` : ''}.
       </p>
+      {/* The town of their saved address (Anthony, 1 January 2027); nothing when it is not known. */}
+      {town && <p className="m-0 text-lead">{town}</p>}
 
       <section
         aria-labelledby="talk-heading"
@@ -269,7 +273,7 @@ export function ShopHome({
                 </span>
                 <span className="font-bold leading-tight">{item.name}</span>
                 <span className="card-muted">
-                  about {money(shownPrice(item.estimatedPricePence))}
+                  about {money(shownPrice(item.estimatedPricePence, Boolean(item.restaurant)))}
                 </span>
                 <button
                   type="button"
