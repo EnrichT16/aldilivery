@@ -6,6 +6,7 @@ import { COUNTER_CARD_WAIT_WORDS } from '@aldilivery/core';
 import { storeConfig } from '../../config';
 import { fetchAmbassadorToolkit, type AmbassadorToolkit, type ReferralAs } from '../../lib/api';
 import { FLYERS } from './Flyers';
+import { asAd } from '../../lib/referral';
 
 /**
  * The Ambassador Toolkit (Anthony, 30 October 2026), for approved Ambassadors only. Everything is
@@ -47,7 +48,9 @@ export function readyMessages(toolkit: AmbassadorToolkit): Array<{
     {
       key: 'shoppers',
       title: 'For Shoppers',
-      text: `Have you tried ${product}? You can order your shopping and takeaways by speaking, typing or ringing, and a checked local Runner brings it to your door. Prices are shown before you pay. Have a look:`,
+      text: asAd(
+        `Have you tried ${product}? You can order your shopping and takeaways by speaking, typing or ringing, and a checked local Runner brings it to your door. Prices are shown before you pay. Have a look:`,
+      ),
       link: toolkit.shopperLink,
     },
     {

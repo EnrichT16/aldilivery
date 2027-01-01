@@ -26,6 +26,8 @@ import {
   phraseFingerprint,
   phraseWithoutName,
   restaurantBonusesWords,
+  referralLevelsWords,
+  referralPayWords,
   rewardWords,
   shareWords,
   standardRatePercent,
@@ -134,6 +136,9 @@ export const BLANKS = [
   'firstReward',
   'firstLevel',
   'activeShare',
+  // Customer referral earnings (ruling 108): the levels, and how they are paid.
+  'earnLevels',
+  'earnPaid',
   'ambassadorShare',
   'ambassadorGroceryShare',
   'ambassadorBranch',
@@ -170,12 +175,13 @@ export function parsePhrases(
   raw: unknown,
   file = 'ozi-phrases.json',
   names: Names = { product: 'product', assistant: '', heardAs: [] },
+  earning = false,
 ): Phrase[] {
   const list = (raw as { phrases?: unknown })?.phrases;
   if (!Array.isArray(list)) throw new Error(`${file} must have a "phrases" list.`);
   const ids = new Set<string>();
   return list.map((entry, index) => {
-    const e = entry as Partial<Phrase>;
+    const e = entry as Partial<Phrase> & { repliesWhenEarning?: string[] };
     const where = `${file} entry ${index + 1}${e.id ? ` (${e.id})` : ''}`;
     if (typeof e.id !== 'string' || e.id === '') throw new Error(`${where} needs an id.`);
     if (ids.has(e.id)) throw new Error(`${where}: the id is used twice.`);
@@ -195,6 +201,17 @@ export function parsePhrases(
     ) {
       throw new Error(`${where} needs replies, each under 400 characters.`);
     }
+    // What is said instead while friends' orders earn (ruling 108).
+    if (
+      e.repliesWhenEarning !== undefined &&
+      (!Array.isArray(e.repliesWhenEarning) ||
+        e.repliesWhenEarning.length === 0 ||
+        e.repliesWhenEarning.some(
+          (r) => typeof r !== 'string' || r.trim() === '' || r.length > 400,
+        ))
+    ) {
+      throw new Error(`${where} needs "repliesWhenEarning" under 400 characters each.`);
+    }
     // The product's name is never written into a file (Rule Nine): "what is {product}".
     // Ozi's own name is taken out, as it is from what was said, so "Ozzy Delivery" matches too.
     const heard = e.when
@@ -207,19 +224,29 @@ export function parsePhrases(
       .filter((w) => w !== '');
     if (heard.length === 0)
       throw new Error(`${where} needs a phrase besides ${names.assistant}'s name.`);
-    return { id: e.id, topic: e.topic, when: heard, replies: e.replies };
+    return {
+      id: e.id,
+      topic: e.topic,
+      when: heard,
+      replies: earning && e.repliesWhenEarning ? e.repliesWhenEarning : e.replies,
+    };
   });
 }
 
 /** Reads every collection from the folder next to `store.json`. */
-export function loadPhraseBook(directory: string, names?: Names): PhraseBook {
+export function loadPhraseBook(
+  directory: string,
+  names?: Names,
+  /** Whether customer referral earnings are on (ruling 108): some answers then differ. */
+  earning = false,
+): PhraseBook {
   const read = (file: string): unknown => JSON.parse(readFileSync(join(directory, file), 'utf8'));
   const collections = {} as Record<PhraseAccount, Phrase[]>;
   let ownerAddress = 'sir';
   for (const account of PHRASE_ACCOUNTS) {
     const file = account === 'shopper' ? 'ozi-phrases.json' : `phrases/${account}.json`;
     const raw = read(file);
-    collections[account] = parsePhrases(raw, file, names);
+    collections[account] = parsePhrases(raw, file, names, earning);
     if (account === 'owner') {
       const given = (raw as { formOfAddress?: unknown }).formOfAddress;
       if (typeof given === 'string' && given.trim() !== '') ownerAddress = given.trim();
@@ -241,11 +268,15 @@ let cached: PhraseBook | null = null;
 export function phraseBook(explicitConfigPath?: string): PhraseBook {
   if (!cached) {
     const config = loadStoreConfig(explicitConfigPath);
-    cached = loadPhraseBook(dirname(storeConfigPath(explicitConfigPath)), {
-      product: config.productName,
-      assistant: config.assistantName,
-      heardAs: config.assistantHeardAs,
-    });
+    cached = loadPhraseBook(
+      dirname(storeConfigPath(explicitConfigPath)),
+      {
+        product: config.productName,
+        assistant: config.assistantName,
+        heardAs: config.assistantHeardAs,
+      },
+      config.referrals.earnings.enabled,
+    );
   }
   return cached;
 }
@@ -349,6 +380,8 @@ export function fillIn(
     ),
     firstLevel: String(config.referrals.levels[0]?.activeReferrals ?? 0),
     activeShare: `${Math.round(config.referrals.minimumActiveShare * 100)}%`,
+    earnLevels: referralLevelsWords(config.referrals.earnings, config.store.currencySymbol),
+    earnPaid: referralPayWords(config.referrals.earnings, config.store.currencySymbol),
     // Anthony's final ruling (30 October 2026): a restaurant's share, and a grocery shop's.
     ambassadorShare: `${standardRatePercent(config.ambassador)}%`,
     ambassadorLevels: ambassadorLevelsWords(config.ambassador),

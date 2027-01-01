@@ -380,6 +380,23 @@ export {
 } from './referrals.js';
 
 export {
+  accountNumberDigits,
+  REFERRAL_TERMS_VERSION,
+  referralEarningsFacts,
+  referralLevelFor,
+  referralLevelsWords,
+  referralLevelWords,
+  referralNoticeWords,
+  referralPayWords,
+  referralShareWords,
+  smallMoneyWords,
+  sortCodeDigits,
+  withinReferralMonths,
+  type ReferralEarningLevel,
+  type ReferralEarningSettings,
+} from './referral-earnings.js';
+
+export {
   DELIVERY_WINDOWS,
   SCHEDULED_DEFAULTS,
   addDays,

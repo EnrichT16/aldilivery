@@ -749,6 +749,49 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
   }
 
   /** Everything held about one Shopper, in one place, for the account view and the export. */
+  /**
+   * Their referral earnings (ruling 108), when they have any: never which friend's order it was,
+   * which is the friend's own, and their bank account only by its ending.
+   */
+  async function referralPart(shopperId: string) {
+    const store = repository.referralEarnings;
+    const earnings = await store.listFor('shopper', shopperId);
+    const payments = await store.listPaymentsFor('shopper', shopperId);
+    const details = await store.findPayDetails('shopper', shopperId);
+    return {
+      ...(earnings.length > 0
+        ? {
+            referralEarnings: earnings.map((row) => ({
+              kind: row.kind,
+              amountPence: row.amountPence,
+              availableAt: row.availableAt,
+            })),
+          }
+        : {}),
+      ...(payments.length > 0
+        ? {
+            referralPayments: payments.map((row) => ({
+              month: row.month,
+              amountPence: row.amountPence,
+              feePence: row.feePence,
+              method: row.method,
+              status: row.status,
+            })),
+          }
+        : {}),
+      ...(details
+        ? {
+            referralPayDetails: {
+              method: details.method,
+              bankAccount: details.masked,
+              termsVersion: details.termsVersion,
+              termsAgreedAt: details.termsAgreedAt,
+            },
+          }
+        : {}),
+    };
+  }
+
   async function everything(shopper: Shopper) {
     const orders = await repository.orders.listForShopper(shopper.id);
     const problems: ProblemReport[] = [];
@@ -831,6 +874,7 @@ export async function registerAdminRoutes(app: FastifyInstance): Promise<void> {
         redeemed: row.redeemedAt !== null,
         createdAt: row.createdAt,
       })),
+      ...(await referralPart(shopper.id)),
     };
   }
 

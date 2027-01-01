@@ -26,7 +26,7 @@ import { verifyBusinessToken } from './business.js';
 import { ensurePublicId, firstNameOf } from '../services/public-ids.js';
 
 /** Anything with one of these in its name is never written down, only that it was given. */
-const SECRET = /password|passcode|code|secret|token|key|current/i;
+const SECRET = /password|passcode|code|secret|token|key|current|account(number|name)/i;
 const DETAIL_LIMIT = 500;
 
 /** What was sent, as short text, with every password, passcode and code taken out. */
@@ -265,6 +265,12 @@ export const AUDIT_WORDS: Record<string, string> = {
   'order.auto-cancelled': 'Cancelled an order no Runner took, with a full refund',
   'referrals.voucher-opened': 'Opened a sent voucher, with its code',
   'referrals.voucher-sent': 'Sent a referral voucher',
+  'referrals.bank-opened': 'Opened the bank details for a referral payment',
+  'POST /referrals/me/pay-method': 'Chose how their referral earnings are paid',
+  'DELETE /referrals/me/pay-method': 'Took away how their referral earnings are paid',
+  'POST /staff/referral-payments/:id/approve': 'Approved a referral payment',
+  'POST /staff/referral-payments/:id/refuse': 'Refused a referral payment',
+  'POST /staff/referral-payments/:id/paid': 'Marked a referral payment paid',
   'POST /staff/orders/allocate': 'Tried to send orders straight to Runners',
   'POST /staff/team/:id/allocate': 'Let someone send jobs straight to Runners, or stopped it',
 };

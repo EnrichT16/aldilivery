@@ -14,6 +14,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { BadRequestError } from '../errors.js';
 import { chargeCalls } from '../services/calls.js';
 import { ambassadorChargeback } from '../services/ambassadors.js';
+import { referralChargeback } from '../services/referral-earnings.js';
 import { applyCredit } from '../services/credit.js';
 import { recordOrder } from '../lib/analytics.js';
 import { cardRegionFor } from '../lib/card-region.js';
@@ -169,6 +170,8 @@ export async function registerWebhookRoutes(app: FastifyInstance): Promise<void>
         const paymentIntent = (object as { payment_intent?: unknown }).payment_intent;
         if (typeof paymentIntent === 'string') {
           await ambassadorChargeback(app.ctx, paymentIntent);
+          // And what it earned whoever referred the Shopper (ruling 108).
+          await referralChargeback(app.ctx, paymentIntent);
         }
         break;
       }

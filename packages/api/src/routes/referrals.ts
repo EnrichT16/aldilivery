@@ -88,6 +88,16 @@ import {
 } from '../services/ambassador-rate.js';
 import { checkAmbassadorDocument, checkInBackground } from '../services/auto-check.js';
 import { ensureCheckCode } from '../services/ambassador-protection.js';
+import {
+  assertFounderPays,
+  bankDetailsToPay,
+  decideReferralPayment,
+  markReferralPaid,
+  myReferralEarnings,
+  payReferralByVoucher,
+  referralPaymentList,
+  setPayMethod,
+} from '../services/referral-earnings.js';
 import { sendVoucher, staffVoucherView } from '../services/vouchers.js';
 import {
   findAccount,
@@ -213,6 +223,58 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
           : null,
       },
     };
+  });
+
+  /* ---------------------------------------------------------------- earnings (ruling 108) */
+
+  /** Their referral page, or null while the scheme is off: everything is then as it was. */
+  app.get('/referrals/me/earnings', async (request) => {
+    const { kind, id } = await whoAsks(request);
+    if (!config.referrals.earnings.enabled) return { earnings: null };
+    return { earnings: await myReferralEarnings(app.ctx, kind, id) };
+  });
+
+  function earningsOn(): void {
+    if (!config.referrals.earnings.enabled) {
+      throw new BadRequestError('Referral earnings are not open yet.');
+    }
+  }
+
+  /**
+   * How they want to be paid: a voucher, or their bank details, which are sealed before they are
+   * kept and never come back out to them. The audit log hides them by name (lib/audit.ts).
+   */
+  app.post('/referrals/me/pay-method', async (request) => {
+    const { kind, id } = await whoAsks(request);
+    earningsOn();
+    const termsAgreed = z.literal(true, {
+      errorMap: () => ({ message: 'Please tick to agree to how referral earnings are paid.' }),
+    });
+    const body = z
+      .discriminatedUnion('method', [
+        z.object({ method: z.literal('voucher'), termsAgreed }),
+        z.object({
+          method: z.literal('bank'),
+          termsAgreed,
+          accountName: z.string().max(80),
+          sortCode: z.string().max(20),
+          accountNumber: z.string().max(20),
+        }),
+      ])
+      .parse(request.body ?? {});
+    const saved = await setPayMethod(app.ctx, kind, id, body);
+    return {
+      message:
+        saved.method === 'bank'
+          ? `Thank you. We will pay you by bank transfer, to the account ${saved.masked}.`
+          : 'Thank you. We will send you a voucher.',
+    };
+  });
+
+  app.delete('/referrals/me/pay-method', async (request) => {
+    const { kind, id } = await whoAsks(request);
+    await app.ctx.repository.referralEarnings.deletePayDetails(kind, id);
+    return { message: 'Done. We no longer hold how you want to be paid.' };
   });
 
   /**
@@ -653,6 +715,91 @@ export async function registerReferralRoutes(app: FastifyInstance): Promise<void
       .object({ by: z.string().trim().min(1, 'Please say who refused it.').max(80) })
       .parse(request.body ?? {});
     return refuseWithdrawal(app.ctx, id, decidedBy(actor, body.by));
+  });
+
+  /* ---------------------------------------------------------------- staff: referral payments */
+
+  const paymentParams = z.object({ id: z.string().min(1).max(60) });
+
+  /** Each month's referral payments. Staff see who, how much and how; a bank account only masked. */
+  app.get('/staff/referral-payments', async (request) => {
+    const actor = await staffActor(request, 'referrals');
+    return {
+      enabled: config.referrals.earnings.enabled,
+      mayPay: actor.isOwner && Boolean(actor.id),
+      feeMaximumPence: config.referrals.earnings.bankFeeMaximumPence,
+      payments: await referralPaymentList(app.ctx),
+    };
+  });
+
+  app.post('/staff/referral-payments/:id/approve', async (request) => {
+    const actor = await staffActor(request, 'referrals');
+    assertFounderPays(actor);
+    const { id } = paymentParams.parse(request.params);
+    return decideReferralPayment(app.ctx, id, true, actor.name);
+  });
+
+  app.post('/staff/referral-payments/:id/refuse', async (request) => {
+    const actor = await staffActor(request, 'referrals');
+    assertFounderPays(actor);
+    const { id } = paymentParams.parse(request.params);
+    return decideReferralPayment(app.ctx, id, false, actor.name);
+  });
+
+  /** The bank details in full, to the founder alone as he pays, and written down that he looked. */
+  app.get('/staff/referral-payments/:id/bank', async (request, reply) => {
+    const actor = await staffActor(request, 'referrals');
+    assertFounderPays(actor);
+    const { id } = paymentParams.parse(request.params);
+    const bank = await bankDetailsToPay(app.ctx, id);
+    await recordAudit(request, {
+      actor: { id: actor.id, name: actor.name, role: actor.role },
+      action: 'referrals.bank-opened',
+      target: `payment=${id}`,
+    });
+    void reply.header('cache-control', 'no-store');
+    return { bank };
+  });
+
+  app.post('/staff/referral-payments/:id/paid', async (request) => {
+    const actor = await staffActor(request, 'referrals');
+    assertFounderPays(actor);
+    const { id } = paymentParams.parse(request.params);
+    const { feePence } = z
+      .object({
+        feePence: z.number({
+          required_error: 'Please give the fee in pence, or 0.',
+          invalid_type_error: 'Please give the fee in pence, or 0.',
+        }),
+      })
+      .parse(request.body ?? {});
+    return markReferralPaid(app.ctx, id, feePence, actor.name);
+  });
+
+  app.post('/staff/referral-payments/:id/voucher', async (request) => {
+    const actor = await staffActor(request, 'referrals');
+    assertFounderPays(actor);
+    const { id } = paymentParams.parse(request.params);
+    const body = z
+      .object({
+        code: z.string().trim().min(1, 'Please paste the voucher code.').max(60),
+        link: z.string().trim().max(500).optional(),
+      })
+      .parse(request.body ?? {});
+    const sent = await payReferralByVoucher(
+      app.ctx,
+      id,
+      { code: body.code, link: body.link ?? null, actor, by: actor.name },
+      request.log,
+    );
+    // Written down here, so neither the code nor the link is in the log.
+    await recordAudit(request, {
+      actor: { id: actor.id, name: actor.name, role: actor.role },
+      action: 'referrals.voucher-sent',
+      target: `payment=${id}`,
+      detail: `Sent by ${actor.name}`,
+    });
+    return sent;
   });
 
   /* ---------------------------------------------------------------- staff: applications */

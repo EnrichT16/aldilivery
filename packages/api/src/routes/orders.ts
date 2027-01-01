@@ -48,6 +48,7 @@ import {
 import { applyCredit } from '../services/credit.js';
 import { recordOrder } from '../lib/analytics.js';
 import { creditAmbassadorShares, profitByShop } from '../services/ambassadors.js';
+import { creditReferralEarning } from '../services/referral-earnings.js';
 import { referralsMoved } from '../services/referrals.js';
 import { recordOrderIncome } from '../lib/ledger.js';
 import { offerNextFor } from '../services/allocate.js';
@@ -1099,6 +1100,8 @@ export async function registerOrderRoutes(app: FastifyInstance): Promise<void> {
       // An Ambassador's share of Ozi's profit on it, and anybody whose referrer may now have
       // reached a level (Anthony, 30 October 2026). Neither can hold the order up.
       await creditAmbassadorShares(app.ctx, updated, request.log);
+      // What it earns whoever referred the Shopper (ruling 108). Cannot hold the order up either.
+      await creditReferralEarning(app.ctx, updated, request.log);
       const shops = await profitByShop(app.ctx, updated).catch(() => new Map());
       await referralsMoved(
         app.ctx,

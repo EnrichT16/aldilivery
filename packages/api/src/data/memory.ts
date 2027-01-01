@@ -66,6 +66,9 @@ import type {
   ReferralReward,
   Referral,
   ReferralLevelReached,
+  ReferralEarning,
+  ReferralPayDetails,
+  ReferralPayment,
   ReferralVoucher,
   AmbassadorEntry,
   AmbassadorAgreement,
@@ -185,6 +188,9 @@ export function memoryRepository(options: { now?: () => Date } = {}): Repository
   const ambassadorDocuments: AmbassadorDocument[] = [];
   let ambassadorNotes: AmbassadorNote[] = [];
   const vouchers = new Map<string, ReferralVoucher>();
+  const referralEarnings: ReferralEarning[] = [];
+  const referralPayments: ReferralPayment[] = [];
+  const referralPayDetails = new Map<string, ReferralPayDetails>();
   /** An Ambassador applicant's document files and share codes, removed (30 October 2026). */
   const eraseAmbassadorDocuments = (accountKind: string, accountId: string, at: Date): number => {
     let count = 0;
@@ -721,7 +727,7 @@ export function memoryRepository(options: { now?: () => Date } = {}): Repository
         ) {
           return null;
         }
-        const row: Referral = { ...input, id: id() };
+        const row: Referral = { earningsNoticeAt: null, ...input, id: id() };
         referralRows.push(row);
         return clone(row);
       },
@@ -784,6 +790,94 @@ export function memoryRepository(options: { now?: () => Date } = {}): Repository
         const updated = { ...levelsReached[index]!, ...patch };
         levelsReached[index] = updated;
         return clone(updated);
+      },
+    },
+
+    referralEarnings: {
+      async add(input) {
+        if (referralEarnings.some((row) => row.reference === input.reference)) return null;
+        const row: ReferralEarning = { ...input, id: id(), disputedAt: null };
+        referralEarnings.push(row);
+        return clone(row);
+      },
+      async update(key, patch) {
+        const row = referralEarnings.find((one) => one.id === key);
+        if (!row) throw new NotFoundError('Referral earning', key);
+        Object.assign(row, patch);
+        return clone(row);
+      },
+      async listFor(referrerKind, referrerId) {
+        return referralEarnings
+          .filter((row) => row.referrerKind === referrerKind && row.referrerId === referrerId)
+          .sort((a, b) => a.at.getTime() - b.at.getTime())
+          .map(clone);
+      },
+      async listForOrder(orderId) {
+        return referralEarnings.filter((row) => row.orderId === orderId).map(clone);
+      },
+      async list() {
+        return referralEarnings.map(clone);
+      },
+      async createPayment(input) {
+        if (
+          referralPayments.some(
+            (row) =>
+              row.referrerKind === input.referrerKind &&
+              row.referrerId === input.referrerId &&
+              row.month === input.month,
+          )
+        ) {
+          return null;
+        }
+        const row: ReferralPayment = {
+          ...input,
+          id: id(),
+          feePence: 0,
+          status: 'waiting_approval',
+          decidedAt: null,
+          decidedBy: null,
+          paidAt: null,
+          paidBy: null,
+        };
+        referralPayments.push(row);
+        return clone(row);
+      },
+      async findPayment(key) {
+        const row = referralPayments.find((one) => one.id === key);
+        return row ? clone(row) : null;
+      },
+      async movePayment(key, from, patch) {
+        const row = referralPayments.find((one) => one.id === key);
+        if (!row || row.status !== from) return null;
+        Object.assign(row, patch);
+        return clone(row);
+      },
+      async listPaymentsFor(referrerKind, referrerId) {
+        return referralPayments
+          .filter((row) => row.referrerKind === referrerKind && row.referrerId === referrerId)
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map(clone);
+      },
+      async listPayments() {
+        return [...referralPayments]
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map(clone);
+      },
+      async savePayDetails(input) {
+        const key = `${input.accountKind}:${input.accountId}`;
+        const row = { ...input, id: referralPayDetails.get(key)?.id ?? id() };
+        referralPayDetails.set(key, row);
+        return clone(row);
+      },
+      async findPayDetails(accountKind, accountId) {
+        const row = referralPayDetails.get(`${accountKind}:${accountId}`);
+        return row ? clone(row) : null;
+      },
+      async listPayDetails() {
+        return [...referralPayDetails.values()].map(clone);
+      },
+      async deletePayDetails(accountKind, accountId) {
+        return referralPayDetails.delete(`${accountKind}:${accountId}`);
       },
     },
 
@@ -2322,7 +2416,11 @@ export function memoryRepository(options: { now?: () => Date } = {}): Repository
 
     storedFiles: {
       async put(input) {
-        storedFiles.set(input.key, { ...input, data: new Uint8Array(input.data), createdAt: now() });
+        storedFiles.set(input.key, {
+          ...input,
+          data: new Uint8Array(input.data),
+          createdAt: now(),
+        });
       },
       async get(key) {
         const found = storedFiles.get(key);
@@ -3130,6 +3228,8 @@ export function memoryRepository(options: { now?: () => Date } = {}): Repository
         forgetCallNames('shopper', shopperId);
         // A sent voucher's code goes with the account (30 October 2026).
         eraseVouchers('shopper', shopperId, at);
+        // So do the bank details given for referral earnings (ruling 108).
+        referralPayDetails.delete(`shopper:${shopperId}`);
         // So do the documents sent with an Ambassador application (30 October 2026).
         eraseAmbassadorDocuments('shopper', shopperId, at);
         for (const [key, order] of orders) {
@@ -3153,6 +3253,8 @@ export function memoryRepository(options: { now?: () => Date } = {}): Repository
         dropThread('runner', runnerId);
         forgetCallNames('runner', runnerId);
         eraseVouchers('runner', runnerId, at);
+        // So do the bank details given for referral earnings (ruling 108).
+        referralPayDetails.delete(`runner:${runnerId}`);
         // Ambassador application documents go with the account (30 October 2026).
         eraseAmbassadorDocuments('runner', runnerId, at);
       },

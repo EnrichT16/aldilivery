@@ -173,13 +173,24 @@ function reminderDue(ctx: VoucherContext, sentAt: Date, index: number): Date | n
   return days === undefined ? null : new Date(sentAt.getTime() + days * DAY);
 }
 
+/** What one voucher is for: a level reached, or a month's referral earnings (ruling 108). */
+interface VoucherFor {
+  /** The level's id, or `payment:<id>`: one voucher for each. */
+  levelId: string;
+  accountKind: ReferralKind;
+  accountId: string;
+  label: string;
+  rewardPence: number;
+}
+
 /**
- * Staff send the voucher for a level reached: into the person's inbox, the level marked given,
- * the person told there is a message, and the first reminder due at once. One voucher a level.
+ * The code and link into the person's own inbox, once for each thing it is for, with the first
+ * reminder due at once. Whoever calls it then marks the level given, or the payment paid.
  */
-export async function sendVoucher(
+export async function deliverVoucher(
   ctx: VoucherContext,
-  input: { levelId: string; code: string; link?: string | null; actor: StaffActor; by: string },
+  what: VoucherFor,
+  input: { code: string; link?: string | null; actor: StaffActor; by: string },
   log?: FastifyBaseLogger,
 ): Promise<{ voucher: ReferralVoucher; message: string }> {
   const { repository, config } = ctx;
@@ -190,12 +201,11 @@ export async function sendVoucher(
     );
   }
   const link = checkedLink(input.link);
-  const level = await repository.referrals.findLevel(input.levelId);
-  if (!level) throw new NotFoundError('reward level');
-  if (await repository.vouchers.findByLevel(level.id)) {
-    throw new ConflictError('A voucher has already been sent for that level.');
-  }
-  const account = await findContactAccount(ctx, level.referrerKind, level.referrerId);
+  const already = what.levelId.startsWith('payment:')
+    ? 'A voucher has already been sent for that payment.'
+    : 'A voucher has already been sent for that level.';
+  if (await repository.vouchers.findByLevel(what.levelId)) throw new ConflictError(already);
+  const account = await findContactAccount(ctx, what.accountKind, what.accountId);
   if (!account) throw new NotFoundError('account');
   const at = ctx.now();
   const contact = repository.companyContact;
@@ -205,7 +215,7 @@ export async function sendVoucher(
     fromStaff: true,
     staffId: input.actor.id,
     senderName: input.by,
-    text: messageText(ctx, level.rewardPence),
+    text: messageText(ctx, what.rewardPence),
     createdAt: at,
     sentAt: at,
     readAt: null,
@@ -215,11 +225,7 @@ export async function sendVoucher(
   });
   await contact.updateThread(thread.id, { lastMessageAt: at });
   const voucher = await repository.vouchers.create({
-    levelId: level.id,
-    accountKind: level.referrerKind,
-    accountId: level.referrerId,
-    label: level.label,
-    rewardPence: level.rewardPence,
+    ...what,
     code,
     link,
     messageId: message.id,
@@ -228,15 +234,41 @@ export async function sendVoucher(
     sentAt: at,
     nextReminderAt: reminderDue(ctx, at, 0),
   });
-  if (!voucher) throw new ConflictError('A voucher has already been sent for that level.');
-  if (!level.givenAt) {
-    await repository.referrals.updateLevel(level.id, { givenAt: at, givenBy: input.by });
-  }
+  if (!voucher) throw new ConflictError(already);
   await notifyAccount(ctx, account, log);
   return {
     voucher,
-    message: `The ${level.label} is sent to ${account.name}'s ${config.productName} inbox.`,
+    message: `The ${what.label} is sent to ${account.name}'s ${config.productName} inbox.`,
   };
+}
+
+/** Staff send the voucher for a level reached, and the level is marked given. One a level. */
+export async function sendVoucher(
+  ctx: VoucherContext,
+  input: { levelId: string; code: string; link?: string | null; actor: StaffActor; by: string },
+  log?: FastifyBaseLogger,
+): Promise<{ voucher: ReferralVoucher; message: string }> {
+  const level = await ctx.repository.referrals.findLevel(input.levelId);
+  if (!level) throw new NotFoundError('reward level');
+  const sent = await deliverVoucher(
+    ctx,
+    {
+      levelId: level.id,
+      accountKind: level.referrerKind,
+      accountId: level.referrerId,
+      label: level.label,
+      rewardPence: level.rewardPence,
+    },
+    input,
+    log,
+  );
+  if (!level.givenAt) {
+    await ctx.repository.referrals.updateLevel(level.id, {
+      givenAt: ctx.now(),
+      givenBy: input.by,
+    });
+  }
+  return sent;
 }
 
 /** The person's own voucher, by id, or not found. */

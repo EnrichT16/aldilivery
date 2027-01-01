@@ -199,7 +199,9 @@
         "is there an order allowance",
         "what is the extra delivery charge"
       ],
-      "replies": ["Each person you support has {memberOrders} orders a month on Membership delivery. After that, delivery is the normal pay-as-you-go price. They are always told before they say yes."]
+      "replies": [
+        "Each person you support has {memberOrders} orders a month on Membership delivery. After that, delivery is the normal pay-as-you-go price. They are always told before they say yes."
+      ]
     },
     {
       "id": "org-what-is-the-biggest-order",
@@ -1907,6 +1909,10 @@
       "replies": [
         "It counts the people who joined through your link, and how many are active, towards a {firstReward} voucher at {firstLevel} active referrals.",
         "People who joined through your link, and how many are active."
+      ],
+      "repliesWhenEarning": [
+        "Your Referral earnings page shows what the people who joined through your link have earned you, and how close you are to the next level.",
+        "What you have earned from your link."
       ]
     },
     {
@@ -1916,6 +1922,10 @@
       "replies": [
         "Referral rewards are shopping vouchers: a {referralLevels}, when at least {activeShare} of the people you refer are active.",
         "Shopping vouchers for active referrals."
+      ],
+      "repliesWhenEarning": [
+        "There is no hundred target. You earn {earnLevels}.",
+        "You earn a little from each friend's order."
       ]
     },
     {
@@ -1979,6 +1989,10 @@
       "replies": [
         "Yes: a {referralLevels}, when at least {activeShare} of the people you refer are active. We send it by hand.",
         "Shopping vouchers for active referrals."
+      ],
+      "repliesWhenEarning": [
+        "Yes: you earn {earnLevels}. {earnPaid}",
+        "A little from each friend's order."
       ]
     },
     {

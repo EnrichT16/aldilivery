@@ -1651,9 +1651,76 @@ model Referral {
   /// The link as followed, kind:code, for example shopper:margaret.
   via          String
   createdAt    DateTime @default(now())
+  /// When the new account was told, before it was opened, that whoever invited them sees their
+  /// first name and earns from their orders (ruling 108). Null: counted, never named, earns nothing.
+  earningsNoticeAt DateTime?
 
   @@unique([joinedKind, joinedId])
   @@index([referrerKind, referrerId])
+}
+
+/// Customer referral earnings (Anthony, 1 January 2027, ruling 108): what a friend's delivered
+/// order earned, or what a later refund took back. Separate from the Ambassadors' entries.
+model ReferralEarning {
+  id           String    @id @default(cuid())
+  referrerKind String
+  referrerId   String
+  /// The Shopper whose order it was.
+  friendId     String
+  /// earning or deduction.
+  kind         String
+  orderId      String
+  amountPence  Int
+  /// What it earned before any refund.
+  fullPence    Int
+  availableAt  DateTime?
+  disputedAt   DateTime?
+  /// earning:<order> or deduction:<earning>: each once only.
+  reference    String    @unique
+  at           DateTime
+
+  @@index([referrerKind, referrerId])
+  @@index([orderId])
+}
+
+/// One person's referral earnings for one month: put up, approved by the founder, then paid.
+model ReferralPayment {
+  id           String    @id @default(cuid())
+  referrerKind String
+  referrerId   String
+  /// The month it is paid in, such as 2027-02.
+  month        String
+  amountPence  Int
+  feePence     Int       @default(0)
+  /// bank or voucher.
+  method       String
+  /// waiting_approval, approved, paid or refused.
+  status       String    @default("waiting_approval")
+  createdAt    DateTime
+  decidedAt    DateTime?
+  decidedBy    String?
+  paidAt       DateTime?
+  paidBy       String?
+
+  @@unique([referrerKind, referrerId, month])
+  @@index([status])
+}
+
+/// How somebody wants their referral earnings paid. The bank details are sealed with
+/// REFERRAL_BANK_KEY, which is never in the database; deleted with the account.
+model ReferralPayDetails {
+  id            String   @id @default(cuid())
+  accountKind   String
+  accountId     String
+  /// bank or voucher.
+  method        String
+  sealed        String?
+  masked        String?
+  termsVersion  String
+  termsAgreedAt DateTime
+  updatedAt     DateTime
+
+  @@unique([accountKind, accountId])
 }
 
 /// A referral reward level somebody reached (Anthony, 30 October 2026), kept once reached. The

@@ -15,6 +15,7 @@
 import { rewardWords } from '@aldilivery/core';
 
 import { storeConfig } from '../../config';
+import { asAd } from '../../lib/referral';
 import type { AmbassadorToolkit } from '../../lib/api';
 import { money } from '../../lib/money';
 import { FREE_JOINING_WORDS } from '../FreeJoiningNotice';
@@ -60,7 +61,10 @@ export const FLYER_BASE_CSS = `
  * link, so a suspension takes effect at once on paper already printed. An older server without
  * print links gives the link itself.
  */
-export function printLinkFor(toolkit: AmbassadorToolkit, which: 'business' | 'shopper' | 'runner'): string {
+export function printLinkFor(
+  toolkit: AmbassadorToolkit,
+  which: 'business' | 'shopper' | 'runner',
+): string {
   const own =
     which === 'business'
       ? toolkit.businessLink
@@ -72,7 +76,11 @@ export function printLinkFor(toolkit: AmbassadorToolkit, which: 'business' | 'sh
 
 /** The payment warning, word for word, on every flyer. */
 function Warning(): JSX.Element {
-  return <p className="fl-warn" style={{ margin: 0 }}>{FREE_JOINING_WORDS}</p>;
+  return (
+    <p className="fl-warn" style={{ margin: 0 }}>
+      {FREE_JOINING_WORDS}
+    </p>
+  );
 }
 
 function Qr({ link, label }: { link: string; label: string }): JSX.Element {
@@ -548,7 +556,7 @@ export const FLYERS: ReadonlyArray<{
     title: 'Shoppers',
     link: (toolkit) => toolkit.shopperLink,
     printLink: (toolkit) => printLinkFor(toolkit, 'shopper'),
-    shareText: `Shopping brought to your door by ${storeConfig.productName}:`,
+    shareText: asAd(`Shopping brought to your door by ${storeConfig.productName}:`),
     Flyer: ShoppersFlyer,
   },
   {
@@ -556,7 +564,7 @@ export const FLYERS: ReadonlyArray<{
     title: 'Carers and families',
     link: (toolkit) => toolkit.shopperLink,
     printLink: (toolkit) => printLinkFor(toolkit, 'shopper'),
-    shareText: `${storeConfig.productName} does the shopping for the people you look after:`,
+    shareText: asAd(`${storeConfig.productName} does the shopping for the people you look after:`),
     Flyer: CarersFlyer,
   },
   {

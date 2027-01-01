@@ -325,6 +325,11 @@ async function stillNeedsOwner(ctx: DeskContext, matter: OwnerMatter): Promise<b
       const row = await repository.ambassadors.findWithdrawal(matter.subjectId.slice(11));
       return row?.status === 'waiting_approval';
     }
+    case 'referral_payments':
+      // The month's referral payments (ruling 108): until every one put up is decided.
+      return (await repository.referralEarnings.listPayments()).some(
+        (row) => row.month === matter.subjectId && row.status === 'waiting_approval',
+      );
     case 'ambassador_share_held': {
       // Until staff release or cancel the held share (31 October 2026).
       const entry = await repository.ambassadors.findByReference(matter.subjectId);
@@ -631,6 +636,13 @@ async function carryOut(
         }
         throw failure;
       }
+      return;
+    }
+    case 'referral_payments': {
+      // His yes puts the month's referral payments on his list to pay by hand (ruling 108);
+      // nothing is sent from here. His no leaves the money theirs, for next month.
+      const { decideReferralMonth } = await import('./referral-earnings.js');
+      await decideReferralMonth(ctx, matter.subjectId, approve, by);
       return;
     }
     case 'message_approval': {

@@ -150,6 +150,13 @@ services:
         type: SECRET
         value: replace_with_the_webhook_signing_secret_from_stripe
 
+      # Seals the bank details people give for their referral earnings (ruling 108). Made with:
+      # openssl rand -base64 32. Until it is set, only the voucher can be chosen.
+      - key: REFERRAL_BANK_KEY
+        scope: RUN_TIME
+        type: SECRET
+        value: replace_with_the_output_of_openssl_rand_base64_32
+
       # The Runner spending card from Stripe Issuing. A plain value, not a secret. Change it to
       # true only after Issuing is switched on for the Stripe account and the Issuing events are
       # added to the webhook (DEPLOY.md, "Switching on the Runner spending card"). While false,

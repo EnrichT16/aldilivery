@@ -8,7 +8,8 @@
  * items, counts, the main buttons). Never a form field's value: inputs, text areas and select
  * boxes are taken out before any text is read, so a password or a typed address cannot leave the
  * device. Anything that looks like a telephone number, a card number, an email address or a code
- * is blanked here, and again on the server.
+ * is blanked here, and again on the server. Anything marked `data-private`, such as bank details
+ * shown to the founder to pay somebody (ruling 108), is never read at all.
  */
 
 export interface ScreenSnapshot {
@@ -46,7 +47,7 @@ export function blankPrivate(text: string): string {
 
 /** Form fields, scripts and anything hidden: never read. */
 const NEVER_READ =
-  'input, textarea, select, option, script, style, noscript, [hidden], [aria-hidden="true"]';
+  'input, textarea, select, option, script, style, noscript, [hidden], [aria-hidden="true"], [data-private]';
 
 /** The visible words of an element, with every form field and hidden part left out. */
 function wordsOf(element: Element): string {
@@ -64,7 +65,10 @@ function wordsOf(element: Element): string {
 }
 
 function shown(element: Element): boolean {
-  return element.closest('[hidden], [aria-hidden="true"]') === null && !element.matches(NEVER_READ);
+  return (
+    element.closest('[hidden], [aria-hidden="true"], [data-private]') === null &&
+    !element.matches(NEVER_READ)
+  );
 }
 
 function cut(text: string, most = LINE_MAX): string {

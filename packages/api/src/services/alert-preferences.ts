@@ -198,6 +198,7 @@ const MONEY: ReadonlySet<OwnerMatterKind> = new Set([
   'bank_transfer',
   'scheduled_payment',
   'ambassador_share_held',
+  'referral_payments',
 ]);
 
 /**

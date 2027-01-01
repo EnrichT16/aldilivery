@@ -1,3 +1,4 @@
+import { referralLevelsWords, referralShareWords } from '@aldilivery/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -11,6 +12,7 @@ import {
   type ReferralAs,
 } from '../lib/api';
 import { EDUCATION_NOTE } from '../lib/ambassador';
+import { shareLink } from '../lib/referral';
 import { readRunnerToken } from '../lib/session';
 import { TermsChanged } from './TermsChanged';
 import { useOzi } from '../state/ozi';
@@ -25,23 +27,13 @@ import { useSession } from '../state/session';
  * copied where there is none), how many joined through it and how many are active, their
  * progress towards the next reward level, the levels, and any voucher earned. Never who joined.
  *
+ * While customer referral earnings are on (ruling 108), what each friend's order earns and the way
+ * to /referrals take the place of the progress and the voucher levels; one already earned stays.
+ *
  * "Earn as an Ozi Ambassador" (since applications began, 30 October 2026): one line and "Find
  * out more", which opens /ambassador to apply. Their money, businesses and withdrawals are on the
  * Ambassador dashboard at /ambassador/home.
  */
-
-async function share(link: string, text: string, onNews: (words: string) => void): Promise<void> {
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: storeConfig.productName, text, url: link });
-      return;
-    }
-    await navigator.clipboard.writeText(link);
-    onNews('Your link is copied. You can paste it into a message.');
-  } catch {
-    // They closed the share sheet: nothing to say.
-  }
-}
 
 /** The education note (Anthony, 30 October 2026): never a condition, and never blocks anything. */
 export const AMBASSADOR_EDUCATION = EDUCATION_NOTE;
@@ -100,7 +92,7 @@ function AmbassadorCard({
             type="button"
             onClick={() => {
               const link = ambassador.link ?? '';
-              void share(
+              void shareLink(
                 link,
                 `Join ${storeConfig.productName} as a partner business: ${link}`,
                 onNews,
@@ -148,6 +140,8 @@ export function ReferralCard({
   if (!data) return null;
   const { referrals, ambassador } = data;
   const product = storeConfig.productName;
+  // Customer referral earnings (ruling 108), while they are on, in place of the voucher levels.
+  const earning = storeConfig.referrals.earnings.enabled;
 
   return (
     <div className="space-y-8 max-w-xl">
@@ -163,9 +157,11 @@ export function ReferralCard({
         <button
           type="button"
           onClick={() => {
-            void share(
+            void shareLink(
               referrals.link,
-              `Join me on ${product}, shopping brought to your door: ${referrals.link}`,
+              earning
+                ? referralShareWords(product, referrals.link)
+                : `Join me on ${product}, shopping brought to your door: ${referrals.link}`,
               onNews,
             );
           }}
@@ -179,28 +175,48 @@ export function ReferralCard({
             : `${referrals.joined} people have joined through your link`}
           , and {referrals.active} {referrals.active === 1 ? 'is' : 'are'} active.
         </p>
-        <p className="m-0">{referrals.progress}</p>
+        {earning ? (
+          <>
+            <p className="m-0">
+              You earn{' '}
+              {referralLevelsWords(
+                storeConfig.referrals.earnings,
+                storeConfig.store.currencySymbol,
+              )}
+              .
+            </p>
+            <Link to={`/referrals?as=${as}`} className="control bg-highlight text-on-accent">
+              See my referral earnings
+            </Link>
+          </>
+        ) : (
+          <p className="m-0">{referrals.progress}</p>
+        )}
         {referrals.earned.map((one) => (
           <p key={one.id} className="m-0 border-2 border-paper rounded-2xl p-4 font-bold">
             {one.words}
             {one.given ? ' It has been sent.' : ''}
           </p>
         ))}
-        <h3 className="font-bold m-0">Reward levels</h3>
-        <ul className="m-0 ps-6 space-y-1">
-          {referrals.levels.map((level) => (
-            <li key={level.activeReferrals}>
-              {level.activeReferrals} active referrals: a {level.label}
-              {level.reached ? ' (reached)' : ''}
-            </li>
-          ))}
-        </ul>
-        <p className="m-0 extra">
-          Active means a Shopper has had an order delivered, a Runner is approved and has made a
-          delivery, a shop is approved and has had an order, or an organisation has someone linked.
-          A level counts when at least {referrals.minimumActivePercent}% of the people who joined
-          through your link are active.
-        </p>
+        {!earning && (
+          <>
+            <h3 className="font-bold m-0">Reward levels</h3>
+            <ul className="m-0 ps-6 space-y-1">
+              {referrals.levels.map((level) => (
+                <li key={level.activeReferrals}>
+                  {level.activeReferrals} active referrals: a {level.label}
+                  {level.reached ? ' (reached)' : ''}
+                </li>
+              ))}
+            </ul>
+            <p className="m-0 extra">
+              Active means a Shopper has had an order delivered, a Runner is approved and has made a
+              delivery, a shop is approved and has had an order, or an organisation has someone
+              linked. A level counts when at least {referrals.minimumActivePercent}% of the people
+              who joined through your link are active.
+            </p>
+          </>
+        )}
       </section>
 
       <AmbassadorCard as={as} ambassador={ambassador} onNews={onNews} onChanged={load} />

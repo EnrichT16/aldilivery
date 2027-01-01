@@ -48,6 +48,7 @@ export const testEnv: Env = {
   stripeSecretKey: undefined,
   stripePublishableKey: undefined,
   stripeWebhookSecret: undefined,
+  referralBankKey: undefined,
   stripeIssuingEnabled: false,
   authTokenSecret: TEST_SECRET,
   // Long, because several tests move the clock weeks forward to reach a recurring order.
@@ -151,6 +152,8 @@ export interface TestAppOptions {
    * order one pint of milk, and are about something else. minimum-order.test.ts turns it on.
    */
   minimumOrder?: boolean;
+  /** Customer referral earnings (ruling 108) switched on. Off, as configured, unless asked. */
+  referralEarnings?: boolean;
   /** Settings that differ from `testEnv`, such as a Twilio Auth Token. */
   env?: Partial<Env>;
   /** Ringing someone from our Twilio number. Off unless a test hands in a stand-in. */
@@ -175,6 +178,13 @@ export async function buildTestApp(
     fees: {
       ...asConfigured.fees,
       minimumOrderPence: options.minimumOrder ? asConfigured.fees.minimumOrderPence : 0,
+    },
+    referrals: {
+      ...asConfigured.referrals,
+      earnings: {
+        ...asConfigured.referrals.earnings,
+        enabled: options.referralEarnings ?? false,
+      },
     },
   };
   const config =

@@ -285,7 +285,17 @@
     "givenAs": "Amazon voucher",
     "voucherLastsYears": 10,
     "voucherReminderDays": [0, 7, 14],
-    "voucherRingSeconds": 90
+    "voucherRingSeconds": 90,
+    "earnings": {
+      "enabled": false,
+      "levels": [
+        { "fromFriends": 0, "pencePerOrder": 10, "months": 6 },
+        { "fromFriends": 10, "pencePerOrder": 15, "months": 12 }
+      ],
+      "holdDays": 30,
+      "payoutMinimumPence": 1000,
+      "bankFeeMaximumPence": 20
+    }
   },
   "restaurants": {
     "feePence": 699,

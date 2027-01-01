@@ -86,6 +86,11 @@ export interface Env {
   stripePublishableKey: string | undefined;
   stripeWebhookSecret: string | undefined;
   /**
+   * Seals the bank details given for referral earnings (ruling 108): 32 random bytes as base64.
+   * Without it nobody can give bank details, and is told so; a voucher still works.
+   */
+  referralBankKey: string | undefined;
+  /**
    * The Runner spending card from Stripe Issuing (Anthony, 9 October 2026). Off unless
    * STRIPE_ISSUING_ENABLED is exactly "true": Issuing must first be switched on for the Stripe
    * account. While off, Runners pay with their own card and are paid back (ruling 55).
@@ -373,6 +378,7 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
     stripeSecretKey,
     stripePublishableKey,
     stripeWebhookSecret,
+    referralBankKey: realValue(source['REFERRAL_BANK_KEY']),
     stripeIssuingEnabled: source['STRIPE_ISSUING_ENABLED'] === 'true',
     authTokenSecret: authTokenSecret ?? 'development-only-secret-not-for-production',
     authTokenTtlHours: integer(source['AUTH_TOKEN_TTL_HOURS'], 720),

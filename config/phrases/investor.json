@@ -1140,6 +1140,10 @@
       "replies": [
         "Your staff share link counts who joins. Shoppers, Runners, shops and organisations have referral links with voucher rewards; ask the founder about anything more.",
         "It's a count for you. Ask the founder."
+      ],
+      "repliesWhenEarning": [
+        "Your staff share link counts who joins. Shoppers, Runners, shops and organisations earn a little from their friends' orders; ask the founder about anything more.",
+        "It's a count for you. Ask the founder."
       ]
     },
     {

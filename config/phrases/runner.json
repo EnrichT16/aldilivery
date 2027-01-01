@@ -2116,6 +2116,10 @@
       "replies": [
         "Yes: a {referralLevels}. At least {activeShare} of the people you refer need to be active. Your progress is on the More tab.",
         "Shopping vouchers for active referrals. See the More tab."
+      ],
+      "repliesWhenEarning": [
+        "Yes: you earn {earnLevels}. {earnPaid}",
+        "A little from each friend's order. See Referral earnings on the More tab."
       ]
     },
     {
@@ -4355,7 +4359,9 @@
       "id": "runner-ambassador",
       "topic": "share",
       "when": ["can a runner be an ambassador", "introduce a shop", "ambassador earnings"],
-      "replies": ["Yes. On the More tab, choose Become an {assistant} Ambassador. You earn {ambassadorShare} of what a restaurant you introduce gives us on every order, for {ambassadorMonths} months, and a bonus for each one."]
+      "replies": [
+        "Yes. On the More tab, choose Become an {assistant} Ambassador. You earn {ambassadorShare} of what a restaurant you introduce gives us on every order, for {ambassadorMonths} months, and a bonus for each one."
+      ]
     }
   ]
 }

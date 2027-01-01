@@ -343,6 +343,8 @@ export interface RegisterShopperInput {
   phoneProof?: string;
   /** "Did someone introduce you? Their code (optional)" (30 October 2026). */
   introducedBy?: string;
+  /** They were told what whoever invited them sees and earns (ruling 108). */
+  referralNotice?: true;
 }
 
 /**
@@ -4103,6 +4105,128 @@ function referralRequest<T>(as: ReferralAs, path: string, init?: RequestInit): P
 
 export function fetchMyReferrals(as: ReferralAs): Promise<MyReferrals> {
   return referralRequest(as, '/referrals/me');
+}
+
+/** Somebody's own referral earnings page (ruling 108). */
+export interface ReferralEarningsView {
+  code: string;
+  link: string;
+  /** First names only, with what each has earned them. */
+  friends: Array<{ name: string; earnedPence: number }>;
+  others: number;
+  earnedPence: number;
+  pendingPence: number;
+  availablePence: number;
+  paidPence: number;
+  holdDays: number;
+  orderingFriends: number;
+  pencePerOrder: number;
+  nextLevelAt: number | null;
+  levelWords: string;
+  payWords: string;
+  minimumPence: number;
+  feeMaximumPence: number;
+  payments: Array<{ id: string; words: string }>;
+  payMethod: { method: 'bank' | 'voucher'; masked: string | null } | null;
+  bankAvailable: boolean;
+  termsVersion: string;
+}
+
+/** Null while the scheme is switched off. */
+export function fetchReferralEarnings(
+  as: ReferralAs,
+): Promise<{ earnings: ReferralEarningsView | null }> {
+  return referralRequest(as, '/referrals/me/earnings');
+}
+
+export type ReferralPayChoice =
+  | { method: 'voucher'; termsAgreed: true }
+  | {
+      method: 'bank';
+      termsAgreed: true;
+      accountName: string;
+      sortCode: string;
+      accountNumber: string;
+    };
+
+export function setReferralPayMethod(
+  as: ReferralAs,
+  choice: ReferralPayChoice,
+): Promise<{ message: string }> {
+  return referralRequest(as, '/referrals/me/pay-method', {
+    method: 'POST',
+    body: JSON.stringify(choice),
+  });
+}
+
+export function removeReferralPayMethod(as: ReferralAs): Promise<{ message: string }> {
+  return referralRequest(as, '/referrals/me/pay-method', { method: 'DELETE' });
+}
+
+/** The month's referral payments, for staff; a bank account only by its ending. */
+export interface StaffReferralPayments {
+  enabled: boolean;
+  /** The founder, signed in as himself. */
+  mayPay: boolean;
+  feeMaximumPence: number;
+  payments: Array<{
+    id: string;
+    name: string;
+    monthWords: string;
+    amountPence: number;
+    feePence: number;
+    method: 'bank' | 'voucher' | null;
+    masked: string | null;
+    status: 'waiting_approval' | 'approved' | 'paid' | 'refused';
+  }>;
+}
+
+export interface StaffReferralBank {
+  accountName: string;
+  sortCode: string;
+  accountNumber: string;
+  amountPence: number;
+}
+
+export function fetchReferralPayments(key: string): Promise<StaffReferralPayments> {
+  return staffRequest(key, '/staff/referral-payments');
+}
+
+export function decideReferralPayment(
+  key: string,
+  id: string,
+  choice: 'approve' | 'refuse',
+): Promise<{ message: string }> {
+  return staffRequest(key, `/staff/referral-payments/${id}/${choice}`, {
+    method: 'POST',
+    body: '{}',
+  });
+}
+
+export function fetchReferralBank(key: string, id: string): Promise<{ bank: StaffReferralBank }> {
+  return staffRequest(key, `/staff/referral-payments/${id}/bank`);
+}
+
+export function markReferralPaymentPaid(
+  key: string,
+  id: string,
+  feePence: number,
+): Promise<{ message: string }> {
+  return staffRequest(key, `/staff/referral-payments/${id}/paid`, {
+    method: 'POST',
+    body: JSON.stringify({ feePence }),
+  });
+}
+
+export function sendReferralPaymentVoucher(
+  key: string,
+  id: string,
+  code: string,
+): Promise<{ message: string }> {
+  return staffRequest(key, `/staff/referral-payments/${id}/voucher`, {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
 }
 
 /** Ozi has said the news of a level reached: it is not said again. */

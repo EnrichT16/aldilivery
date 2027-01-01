@@ -282,6 +282,25 @@ export function Privacy(): JSX.Element {
             how to reach you, and what you do on the organisation&rsquo;s pages, so the right people
             see the right orders. Reason: our agreement with your organisation.
           </li>
+          {storeConfig.referrals.earnings.enabled && (
+            <>
+              <li>
+                {/* Customer referral earnings (ruling 108). */}
+                If you joined through somebody&rsquo;s link or code, and we told you so as you
+                signed up, they can earn a little each time one of your orders is delivered. They
+                see your first name and how much they have earned from you. They never see what you
+                ordered, when, or where you live. If you joined before this began, you are only
+                counted. Reason: to run the referral scheme and pay people fairly, our legitimate
+                interest.
+              </li>
+              <li>
+                If you choose to be paid your referral earnings by bank transfer, we keep the name
+                on the account, the sort code and the account number, encrypted. Only the founder
+                can open them, when he pays you, and we record each time. {assistant} never asks for
+                them and never says them. Reason: a contract, to pay you.
+              </li>
+            </>
+          )}
           <li>
             {/* Ambassador applications (Anthony, 30 October 2026). */}
             If you apply to be an Ozi Ambassador, we keep the photo ID, proof of address, photo of
@@ -424,6 +443,13 @@ export function Privacy(): JSX.Element {
             Records of a Runner&rsquo;s checks: while they are a Runner, and two years after they
             stop.
           </li>
+          {storeConfig.referrals.earnings.enabled && (
+            <li>
+              Bank details for your referral earnings: until you delete them on the Referral
+              earnings page, or close your account. Records of what you earned and were paid: seven
+              years, as money records.
+            </li>
+          )}
           <li>
             An Ozi Ambassador&rsquo;s ID, proof of address and face photo: while you are an
             Ambassador, and {storeConfig.ambassador.documentsKeptMonths} months after you stop or
